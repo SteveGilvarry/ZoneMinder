@@ -31,14 +31,20 @@ namespace ZM {
   class Storage {
     static $all = [];
     public $id;
-    function __construct($id) { $this->id = $id; }
+    public $path;
+    function __construct($id, $path) { $this->id = $id; $this->path = $path; }
     function Id() { return $this->id; }
+    function Path() { return $this->path; }
     static function find($where=[], $options=[]) { return self::$all; }
   }
   function AuditAction(...$args) {}
 }
 namespace {
 $root = __DIR__.'/../..';
+define('ZM_DIR_EVENTS', '/events');
+$Servers = [];
+$databaseNow = '2026-12-27 21:00:00';
+function dbFetchOne($sql, $column=null) { global $databaseNow; return strpos($sql, 'NOW()') ? $databaseNow : null; }
 function translate($name) { return $name == 'OptionsEmailBody' ? 'See %EP%' : $name; }
 $user = new class { function Id() { return 7; } function Email() { return 'me@example.com'; } };
 $stub = sys_get_temp_dir().'/zmoptionrules'.getmypid();
@@ -70,8 +76,8 @@ function terms($filter) {
 // As zm_create.sql.in has it
 $shipped = '{"sort_field":"Id","terms":[{"val":0,"attr":"Archived","op":"="},{"cnj":"and","val":95,"attr":"DiskPercent","op":">="},{"cnj":"and","obr":"0","attr":"EndDateTime","op":"IS NOT","val":"NULL","cbr":"0"}],"limit":100,"sort_asc":1}';
 $purge = ['Name' => 'PurgeWhenFull', 'AutoDelete' => 1, 'Background' => 1, 'Query_json' => $shipped, 'UserId' => 1];
-$one = new Storage(1);
-$two = new Storage(2);
+$one = new Storage(1, '/events/');
+$two = new Storage(2, '/big');
 
 // The disk
 Storage::$all = [$one];
@@ -123,12 +129,29 @@ check('but not to do nothing', Filter::$all, []);
 Storage::$all = [$one, $two];
 filters($purge);
 check('without a disk the filter measures the first', [diskRule($one)['value'], diskRule($two)['value']], [95, 0]);
+check('but deletes from all of them, which the page has to say', [diskRule($one)['all'], diskRule($two)['all']], [true, false]);
 saveDiskRule($two, 80);
 check('each disk has a filter of its own', [Filter::$all[1]->Name(), terms(Filter::$all[1])],
   ['PurgeWhenFull 2', ' Archived = 0 and DiskPercent >= 80 and StorageId = 2 and EndDateTime IS NOT NULL']);
 check('and the first one then deletes only from its own disk', terms(Filter::$all[0]),
-  ' Archived = 0 and DiskPercent >= 95 and StorageId = 1 and EndDateTime IS NOT NULL');
-check('each is read', [diskRule($one)['value'], diskRule($two)['value']], [95, 80]);
+  ' Archived = 0 and DiskPercent >= 95 and StorageId =[] 0,1 and EndDateTime IS NOT NULL');
+check('which has the recordings that name no disk. zmfilter.pl measures the last one listed', Filter::$all[0]->Query()['terms'][2]['val'], '0,1');
+check('each is read', [diskRule($one)['value'], diskRule($two)['value'], diskRule($one)['all']], [95, 80, false]);
+filters();
+Storage::$all = [new Storage(1, '/old'), new Storage(2, '/events')];
+saveDiskRule(Storage::$all[0], 90);
+saveDiskRule(Storage::$all[1], 80);
+check('those are on the disk of ZM_DIR_EVENTS, also when that is not the first', [Filter::$all[0]->Query()['terms'][2]['val'], Filter::$all[1]->Query()['terms'][2]['val']], [1, '0,2']);
+Storage::$all = [new Storage(1, '/a'), new Storage(2, '/b')];
+filters();
+saveDiskRule(Storage::$all[0], 90);
+check('or else on the first', Filter::$all[0]->Query()['terms'][2]['val'], '0,1');
+Storage::$all = [$one, $two];
+filters($purge);
+$Servers = [1, 2];
+$before = Filter::$all[0]->row;
+check('with several servers each would delete from the disks of the others', [saveDiskRule($two, 80), count(Filter::$all), Filter::$all[0]->row === $before], ['OptionsDiskServers', 1, true]);
+$Servers = [];
 filters(['Query_json' => str_replace('"or"', '"and"', str_replace('"cnj":"and","val":95', '"cnj":"or","val":95', $shipped)), 'AutoMove' => 1] + $purge);
 $before = Filter::$all[0]->row;
 saveDiskRule($two, 80);
@@ -155,24 +178,28 @@ filters();
 check('email starts with motion when it is off', [emailRule(false)['value'], emailRule(false)['to']], ['motion', 'me@example.com']);
 check('and with your own filters when it is on', emailRule(true)['value'], 'own');
 $now = strtotime('2026-12-27 10:00:00');
-check('email on motion is saved', saveEmailRule('motion', ' a@example.com,b@example.com ', true, $now), '');
+$at = function($seconds) use ($now) { return date('Y-m-d H:i:s', $now + $seconds); };
+check('email on motion is saved', saveEmailRule('motion', ' a@example.com,b@example.com ', true, $at(0)), '');
 $filter = Filter::$all[0];
 check('it is a filter for recordings that have ended', terms($filter), ' AlarmFrames > 0 and EndDateTime IS NOT NULL and StartDateTime > '.date('Y-m-d H:i:s', $now));
 check('with everything an email needs', [$filter->AutoEmail(), $filter->AutoDelete(), $filter->EmailTo(), $filter->EmailSubject() != '', strpos($filter->EmailBody(), '%EP%') !== false],
   [1, 0, 'a@example.com, b@example.com', true, true]);
 check('and read again', [emailRule(true)['value'], emailRule(true)['to']], ['motion', 'a@example.com, b@example.com']);
 $filter->save(['EmailSubject' => 'Mine']);
-saveEmailRule('motion', 'c@example.com', false, $now + 60);
+saveEmailRule('motion', 'c@example.com', false, $at(60));
 check('another address keeps the start and the text', [terms($filter), $filter->EmailTo(), $filter->EmailSubject()],
   [' AlarmFrames > 0 and EndDateTime IS NOT NULL and StartDateTime > '.date('Y-m-d H:i:s', $now), 'c@example.com', 'Mine']);
 Filter::$calls = [];
-check('no change is no change', [saveEmailRule('motion', 'c@example.com', false, $now + 60), Filter::$calls], ['', []]);
-saveEmailRule('motion', 'c@example.com', true, $now + 90);
+check('no change is no change', [saveEmailRule('motion', 'c@example.com', false, $at(60)), Filter::$calls], ['', []]);
+saveEmailRule('motion', 'c@example.com', true, $at(90));
 check('turning email on again starts from then', strpos(terms($filter), date('Y-m-d H:i:s', $now + 90)) !== false, true);
-saveEmailRule('own', '', false, $now + 100);
+saveEmailRule('own', '', false, $at(100));
 check('your own filters stop this one', [$filter->Background(), emailRule(true)['value'], $filter->EmailTo()], [0, 'own', 'c@example.com']);
-saveEmailRule('motion', 'c@example.com', false, $now + 120);
+saveEmailRule('motion', 'c@example.com', false, $at(120));
 check('and motion again starts from then', strpos(terms($filter), date('Y-m-d H:i:s', $now + 120)) !== false, true);
+saveEmailRule('own', '', false);
+saveEmailRule('motion', 'c@example.com', false);
+check('by the clock of the database, as recordings do, and not the one of ZM_TIMEZONE', strpos(terms($filter), 'StartDateTime > 2026-12-27 21:00:00') !== false, true);
 check('an address is needed', saveEmailRule('motion', '', false), 'OptionsEmailMissing');
 check('a real one', saveEmailRule('motion', 'a@example.com, nobody', false), 'OptionsEmailWrong');
 check('without anything else in it', saveEmailRule('motion', "a@example.com\nBcc: b@example.com", false), 'OptionsEmailWrong');

@@ -276,7 +276,7 @@ class Filter extends ZM_Object {
     foreach ( $this->Terms as $term ) {
       if ( $term->attr == 'StorageId' ) {
         # TODO handle other operators like !=
-        $storage_ids[] = $term->val;
+        array_push($storage_ids, ...explode(',', (string)$term->val));
       }
     }
     if ( count($storage_ids) ) {

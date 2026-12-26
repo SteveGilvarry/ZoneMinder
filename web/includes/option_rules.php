@@ -83,32 +83,54 @@ function diskFilterName($storage): string {
   return 'PurgeWhenFull'.((!$disks or $disks[0]->Id() == $storage->Id()) ? '' : ' '.$storage->Id());
 }
 
-// value is the percentage at which it starts to delete, or 0 for never
+// Every server runs every filter and measures its own disk, so with several
+// servers a full disk on one deletes the recordings of another.
+function severalServers(): bool {
+  global $Servers;
+  return count($Servers ?? []) > 1;
+}
+
+// The recordings of a disk. Those of a camera without a storage area name disk
+// 0, and are in ZM_DIR_EVENTS. zmfilter.pl measures the last disk of a list.
+function diskCondition($storage): array {
+  $disks = ruleDisks();
+  $home = $disks ? $disks[0] : $storage;
+  foreach ($disks as $disk) {
+    if (rtrim($disk->Path(), '/') == rtrim(ZM_DIR_EVENTS, '/')) { $home = $disk; break; }
+  }
+  return $home->Id() == $storage->Id() ? ['StorageId', '=[]', '0,'.$storage->Id()] : ['StorageId', '=', $storage->Id()];
+}
+
+// value is the percentage at which it starts to delete, or 0 for never. all is
+// whether it then deletes from the other disks too.
 function diskRule($storage): array {
   $filter = ZM\Filter::find_one(['Name' => diskFilterName($storage)]);
-  if (!$filter) return ['filter' => null, 'value' => 0, 'changed' => false];
+  if (!$filter) return ['filter' => null, 'value' => 0, 'changed' => false, 'all' => false];
   $terms = ruleTerms($filter) ?? [];
   $value = (int)($terms['DiskPercent'][1] ?? 0);
   $known = (ruleDoesOnly($filter, 'AutoDelete')
     and in_array($terms['Archived'] ?? null, [['=', '0'], ['IS', '0']])
     and ($terms['DiskPercent'][0] ?? '') == '>=' and $value > 0
     and ($terms['EndDateTime'] ?? ['IS NOT', 'NULL']) == ['IS NOT', 'NULL']
-    and ($terms['StorageId'] ?? ['=', (string)$storage->Id()]) == ['=', (string)$storage->Id()]
+    and in_array($terms['StorageId'] ?? null, [null, ['=', (string)$storage->Id()], ['=[]', '0,'.$storage->Id()]], true)
     and !array_diff_key($terms, ['Archived' => 1, 'DiskPercent' => 1, 'EndDateTime' => 1, 'StorageId' => 1]));
-  return ['filter' => $filter, 'value' => ($known and $filter->Background()) ? $value : 0, 'changed' => !$known];
+  if (!$known or !$filter->Background()) $value = 0;
+  return ['filter' => $filter, 'value' => $value, 'changed' => !$known,
+    'all' => ($value and !isset($terms['StorageId']) and count(ruleDisks()) > 1)];
 }
 
 // A filter that measures one disk has to name it when there are others, or it
 // deletes from all of them.
 function diskQuery($storage, int $percent, array $query=[]): array {
   $conditions = [['Archived', '=', 0], ['DiskPercent', '>=', $percent]];
-  if (count(ruleDisks()) > 1) $conditions[] = ['StorageId', '=', $storage->Id()];
+  if (count(ruleDisks()) > 1) $conditions[] = diskCondition($storage);
   $conditions[] = ['EndDateTime', 'IS NOT', 'NULL'];
   return ruleQuery($conditions, $query);
 }
 
 function saveDiskRule($storage, int $percent): string {
   if ($percent != 0 and ($percent < 10 or $percent > 99)) return translate('OptionsRuleWrong');
+  if (severalServers()) return translate('OptionsDiskServers');
   $rule = diskRule($storage);
   if ($rule['changed']) return translate('OptionsRuleChanged');
   if ($rule['value'] == $percent) return '';
@@ -177,7 +199,9 @@ function emailRule(bool $on): array {
 }
 
 // $turnedOn is whether emails were off until now. The filter skips recordings
-// from before it was turned on, or it would email every old one.
+// from before it was turned on, or it would email every old one. The database
+// says when that is, because PHP may be set to another time zone than the one
+// recordings are saved in.
 function saveEmailRule(string $when, string $to, bool $turnedOn, $now=null): string {
   if (!in_array($when, ['motion', 'own'])) return translate('OptionsRuleWrong');
   $rule = emailRule(true);
@@ -202,7 +226,7 @@ function saveEmailRule(string $when, string $to, bool $turnedOn, $now=null): str
   }
   if ($starts) {
     $values += ['Background' => 1, 'Query' => ruleQuery([['AlarmFrames', '>', 0], ['EndDateTime', 'IS NOT', 'NULL'],
-      ['StartDateTime', '>', date('Y-m-d H:i:s', $now ?? time())]])];
+      ['StartDateTime', '>', $now ?? dbFetchOne('SELECT NOW() AS `Now`', 'Now')]])];
   }
   return saveRule($filter, $values);
 }

@@ -48,12 +48,18 @@ function htmlSelect($name, $contents, $values, $behaviours = false) {
   return '<select name="'.$name.'"'.(is_array($behaviours) && isset($behaviours['multiple']) ? ' multiple' : '').' data-selected="'.implode(',', (array)$values).'"></select>';
 }
 function visibleMonitor($id) { return true; }
-class Storage { public static $table = 'Storage'; public static $primary_key = 'Id'; }
+class Storage { public static function find($where=null) { return $where['Id'] ?? 'all'; } public static $table = 'Storage'; public static $primary_key = 'Id'; }
 class Zone { public static $table = 'Zones'; public static $primary_key = 'Id'; }
 
 require_once $root.'/web/includes/Filter.php';
 
 $Servers = array();
+
+// What the disk of a filter is measured on
+$filter = new Filter();
+$filter->addTerm(array('attr'=>'StorageId', 'op'=>'=[]', 'val'=>'0,1'));
+$filter->sql();
+check('a list of storage areas is read as a list', $filter->get_StorageAreas(), array('0', '1'));
 
 function select_for($attr, $val) {
   $filter = new Filter();

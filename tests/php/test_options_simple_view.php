@@ -46,6 +46,7 @@ namespace {
   touch($dir.'/sounds/snap.ogg');
   touch($dir.'/includes/Filter.php');
   touch($dir.'/includes/Storage.php');
+  define('ZM_DIR_EVENTS', $dir);
   define('ZM_DIR_SOUNDS', $dir.'/sounds');
   define('ZM_COOKIE_LIFETIME', 3600);
   define('ZM_SKIN_DEFAULT', 'classic');
@@ -98,7 +99,7 @@ namespace {
 
   // The page as HTML, and as a document to look things up in
   function draw(string $page, string $search='', array $with=[]) {
-    global $table, $fileRows, $rowsNow, $user, $dateFormatter, $zmMenu, $html;
+    global $table, $fileRows, $rowsNow, $user, $dateFormatter, $zmMenu, $html, $Servers;
     $table = $with['rows'] ?? $rowsNow;
     $fileRows = $with['files'] ?? [];
     $canEdit = $with['canEdit'] ?? true;
@@ -155,6 +156,16 @@ namespace {
   $found = draw('recordings');
   check('a filter that does more is not changed here', field($found, 'rule[disk][1]') === null and strpos($html, '?view=filter&amp;Id=3') !== false);
   ZM\Filter::$all['PurgeWhenFull'] = new ZM\Filter($purge);
+  check('with one disk there is nothing to say about others', strpos($html, 'OptionsDiskAll') === false);
+  ZM\Storage::$all[] = new ZM\Storage(['Id' => 2, 'Name' => 'Big', 'Path' => '/none']);
+  draw('recordings');
+  check('one rule for two disks says that it deletes from both', substr_count($html, 'OptionsDiskAll') == 1);
+  $Servers = [1, 2];
+  $found = draw('recordings');
+  check('with several servers the disk rows link to the filters', $found->query('//select[starts-with(@name, "rule[disk]")]')->length == 0
+    and strpos($html, 'OptionsDiskServers') !== false and strpos($html, 'href="?view=filter"') !== false);
+  $Servers = [];
+  array_pop(ZM\Storage::$all);
 
   $found = draw('alerts');
   check('the email rows are there but not shown while emails are off', one($found, '//div[@data-requires="ZM_OPT_EMAIL=1"]')->hasAttribute('hidden'));

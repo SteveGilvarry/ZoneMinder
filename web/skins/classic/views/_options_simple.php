@@ -90,7 +90,10 @@ function simpleDiskRows(bool $canEdit, array $posted): array {
   $rows = [];
   $disks = ruleDisks();
   $oldest = dbFetchOne('SELECT MIN(`StartDateTime`) AS `Oldest` FROM `Events`', 'Oldest');
-  foreach ($disks as $i => $disk) {
+  if (severalServers()) {
+    $rows[] = ['name' => '', 'label' => translate('OptionsDisk'), 'help' => '', 'more' => '', 'option' => '', 'page' => 'recordings', 'tab' => '', 'kind' => '',
+      'note' => '', 'requires' => '', 'disabled' => true, 'html' => '<p>'.translate('OptionsDiskServers').' <a href="?view=filter">'.translate('OptionsRuleOpenAll').'</a></p>'];
+  } else foreach ($disks as $i => $disk) {
     $rule = diskRule($disk);
     $choices = ['0' => translate('OptionsDiskNever')];
     $percents = array_unique(array_merge([70, 80, 85, 90, 95, 98], $rule['value'] ? [$rule['value']] : []));
@@ -98,6 +101,7 @@ function simpleDiskRows(bool $canEdit, array $posted): array {
     foreach ($percents as $percent) $choices[$percent] = sprintf(translate('OptionsDiskAt'), $percent);
     $help = $i ? '' : translate('OptionsDiskHelp').($oldest ? ' '.sprintf(translate('OptionsDiskOldest'), validHtmlStr($dateFormatter->format(strtotime($oldest)))) : '')
       .' '.translate('OptionsDiskMore');
+    if ($rule['all']) $help .= ' '.translate('OptionsDiskAll');
     $label = count($disks) > 1 ? sprintf(translate('OptionsDiskNamed'), $disk->Name()) : translate('OptionsDisk');
     $rows[] = simpleRuleRow('rule[disk]['.$disk->Id().']', 'recordings', $label, $help, $rule, ['choices' => $choices], $canEdit, $posted['disk'][$disk->Id()] ?? null);
   }

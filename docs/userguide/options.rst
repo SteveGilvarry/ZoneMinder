@@ -20,6 +20,8 @@ Change what you need and click :guilabel:`Save changes` at the bottom of the pag
 
 Two of the rows on these pages change a filter instead of an option. **When the disk fills up** and **Delete recordings by age** use the PurgeWhenFull filter and a filter that ZoneMinder makes for you. If you have changed the rules of such a filter yourself, the page says so and links to it, and does not change it. See :doc:`filterevents`.
 
+With more than one storage area each has its own row. Until you change one of them, the rule that ZoneMinder comes with looks only at how full the first disk is, and then deletes the oldest recordings from all of them. With several servers these rows are not offered, because every server runs every filter. Make filters for them instead.
+
 All settings
 ------------
 
