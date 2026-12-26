@@ -1,5 +1,5 @@
 <?php
-// Saving a filter while ZM_OPT_FFMPEG/UPLOAD/EMAIL/MESSAGE is off must not
+// Saving a filter while ffmpeg is missing or ZM_OPT_UPLOAD/EMAIL/MESSAGE is off must not
 // clear AutoVideo/AutoUpload/AutoEmail/AutoMessage. The view does not render
 // those checkboxes then, so the POST lacks them and the action used to write 0.
 //
@@ -54,7 +54,8 @@ namespace {
   }
 
   $on = ($mode === 'on') ? 1 : 0;
-  foreach (array('FFMPEG', 'UPLOAD', 'EMAIL', 'MESSAGE') as $o) define("ZM_OPT_$o", $on);
+  foreach (array('UPLOAD', 'EMAIL', 'MESSAGE') as $o) define("ZM_OPT_$o", $on);
+  define('ZM_PATH_FFMPEG', $on ? PHP_BINARY : '/nonexistent/ffmpeg');
 
   $failures = 0;
   $passes = 0;

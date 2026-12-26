@@ -43,7 +43,8 @@ PHP
   if (!function_exists('validCardinal')) { function validCardinal($v) { return preg_replace('/\D/', '', $v); } }
   if (!function_exists('validInt')) { function validInt($v) { return preg_replace('/[^\-\d]/', '', $v); } }
   if (!function_exists('validStr')) { function validStr($v) { return is_null($v) ? '' : strip_tags($v); } }
-  foreach (array('FFMPEG', 'UPLOAD', 'EMAIL', 'MESSAGE') as $opt) define("ZM_OPT_$opt", 0);
+  foreach (array('UPLOAD', 'EMAIL', 'MESSAGE') as $opt) define("ZM_OPT_$opt", 0);
+  define('ZM_PATH_FFMPEG', '');
   // Save stops the filter's daemon; give it a zmdc.pl that does nothing
   define('ZM_PATH_ZMS', '/cgi-bin/nph-zms');
   define('ZM_PATH_API', '/api');

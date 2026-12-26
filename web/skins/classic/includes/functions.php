@@ -1164,7 +1164,6 @@ function getOptionsHTML($forLeftBar = false, $customLabel = null) {
     'privacy',
     'MQTT',
     'telemetry',
-    'version',
     'menu'
   ]);
   $zmMenu::buildSubMenuOptions($categoryDisplayOrder);
@@ -1924,7 +1923,6 @@ class ZM_Menu {
   // 'web' holds the display settings that are stored, so labelling either one
   // after its key tells the user the wrong thing.
   private static $categoryLabels = [
-    'version' => 'Versions',
     'display' => 'ThisSession',
     'web'     => 'Display',
   ];

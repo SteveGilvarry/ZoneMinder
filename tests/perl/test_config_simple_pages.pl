@@ -7,7 +7,7 @@ my $src = "$FindBin::Bin/../../scripts/ZoneMinder/lib/ZoneMinder/ConfigData.pm.i
 open(my $fh, '<', $src) or die "Can't open $src: $!";
 my $code = do { local $/; <$fh> };
 close($fh);
-$code =~ s/\@OPT_FFMPEG\@/1/g;
+
 $code =~ s/\@[A-Z_]+\@/x/g;
 
 BEGIN { $INC{'ZoneMinder/Base.pm'} = 1; }
@@ -55,8 +55,36 @@ if ($simple < 20) {
   $failures ++;
   print "FAIL - only $simple options are on a simple page\n";
 }
-# Each of these is of use with email alone
 my %options = map { ($_->{name}, $_) } @options;
+
+# ZoneMinder writes these itself, so they are on no page and in no search
+foreach my $name (grep { /^ZM_DYN_/ } keys %options) { check_internal($name) }
+check_internal($_) foreach qw(ZM_SHOW_PRIVACY ZM_TELEMETRY_UUID ZM_TELEMETRY_LAST_UPLOAD);
+sub check_internal {
+  my ($name) = @_;
+  return if $options{$name}{category} eq 'dynamic' and $options{$name}{readonly};
+  $failures ++;
+  print "FAIL - $name can be seen or changed in Options\n";
+}
+
+# An upgrade sets Category from this list, and only zmupdate.pl -f reads ConfigData
+{
+  open(my $fh, '<', "$FindBin::Bin/../../db/zm_update-1.39.64.sql") or die "Can't open the migration: $!";
+  local $/;
+  my $sql = <$fh>;
+  my %migrated;
+  while ($sql =~ /SET `Category` = '([^']+)'\s+WHERE `Name` IN \(([^)]+)\)/g) {
+    my ($category, $names) = ($1, $2);
+    $migrated{$_} = $category foreach $names =~ /'(\w+)'/g;
+  }
+  foreach my $option (grep { $_->{category} =~ m{/|^dynamic$} and $_->{name} !~ /DONATE|SHOW_PRIVACY/ } @options) {
+    next if ($migrated{$option->{name}} // '') eq $option->{category};
+    $failures ++;
+    print "FAIL - migration 1.39.64 does not put $option->{name} in $option->{category}\n";
+  }
+}
+
+# Each of these is of use with email alone
 foreach my $name (qw(ZM_EMAIL_HOST ZM_FROM_EMAIL ZM_URL ZM_NEW_MAIL_MODULES ZM_SSMTP_MAIL)) {
   if (grep { $_->{name} eq 'ZM_OPT_MESSAGE' } @{$options{$name}{requires}}) {
     $failures ++;

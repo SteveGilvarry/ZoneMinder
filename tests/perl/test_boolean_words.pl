@@ -21,7 +21,6 @@ my $data_src = "$root/scripts/ZoneMinder/lib/ZoneMinder/ConfigData.pm.in";
 open(my $fh, '<', $data_src) or die "Can't read $data_src: $!";
 my $code = do { local $/; <$fh> };
 close($fh);
-$code =~ s/\@OPT_FFMPEG\@/1/g;
 $code =~ s/\@[A-Z_]+\@/x/g;
 
 BEGIN { $INC{'ZoneMinder/Base.pm'} = 1; }
@@ -62,7 +61,7 @@ sub read_sub {
 # Config.pm loadConfigFromDB, against a fake Config table.
 my $config_src = "$root/scripts/ZoneMinder/lib/ZoneMinder/Config.pm.in";
 my $load = read_sub($config_src,
-  qr/^(sub loadConfigFromDB \{.*?^\} # end sub loadConfigFromDB)/ms);
+  qr/^(sub loadConfigFromDB \{.*?^\} # end sub loadConfigFromDB\n.*?^sub printRemovedOptions \{.*?^\})/ms);
 
 our @rows;
 {

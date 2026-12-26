@@ -259,7 +259,6 @@ Monitor::Monitor() :
   section_length_warn(true),
   min_section_length(0),
   startstop_on_section_length(false),
-  adaptive_skip(false),
   motion_frame_skip(0),
   analysis_fps_limit(0),
   analysis_update_delay(0),
@@ -369,7 +368,6 @@ Monitor::Monitor() :
 
   event = nullptr;
 
-  adaptive_skip = true;
 
   videoStore = nullptr;
 }  // Monitor::Monitor
@@ -1837,22 +1835,6 @@ useconds_t Monitor::GetAnalysisRate() {
     return( ( 1000000 / analysis_fps_limit ) - ( 1000000 / capture_fps ) );
   }
   return 0;
-}
-
-void Monitor::UpdateAdaptiveSkip() {
-  if ( config.opt_adaptive_skip ) {
-    double capturing_fps = get_capture_fps();
-    double analysis_fps = get_analysis_fps();
-    if ( adaptive_skip && analysis_fps && ( analysis_fps < capturing_fps ) ) {
-      Info("Analysis fps (%.2f) is lower than capturing fps (%.2f), disabling adaptive skip feature", analysis_fps, capturing_fps);
-      adaptive_skip = false;
-    } else if ( !adaptive_skip && ( !analysis_fps || ( analysis_fps >= capturing_fps ) ) ) {
-      Info("Enabling adaptive skip feature");
-      adaptive_skip = true;
-    }
-  } else {
-    adaptive_skip = false;
-  }
 }
 
 void Monitor::ForceAlarmOn( int force_score, const char *force_cause, const char *force_text ) {

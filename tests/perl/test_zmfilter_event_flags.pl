@@ -104,7 +104,7 @@ mkdir $event_path or die "Can't create $event_path: $!";
 open(my $capture, '>', "$event_path/00001-capture.jpg") or die "Can't create capture: $!";
 close($capture);
 our %Config = (
-  ZM_PATH_BIN => '/usr/bin', ZM_FFMPEG_FORMATS => 'mp4*', ZM_OPT_FFMPEG => 1,
+  ZM_PATH_BIN => '/usr/bin', ZM_FFMPEG_FORMATS => 'mp4*', ZM_PATH_FFMPEG => $^X,
   ZM_OPT_EMAIL => 1, ZM_OPT_MESSAGE => 1, ZM_OPT_UPLOAD => 1, ZM_FROM_EMAIL => 'zm@example.com',
   ZM_MESSAGE_ADDRESS => 'sms@example.com', ZM_MESSAGE_SUBJECT => 'subject', ZM_MESSAGE_BODY => 'body',
   ZM_NEW_MAIL_MODULES => 1, ZM_UPLOAD_HOST => 'upload.example.com', ZM_UPLOAD_LOC_DIR => $tmp,

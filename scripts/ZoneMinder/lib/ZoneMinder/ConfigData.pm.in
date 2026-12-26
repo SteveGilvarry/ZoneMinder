@@ -690,27 +690,6 @@ our @options = (
     category  =>  'web',
   },
   {
-    name        => 'ZM_USE_DEEP_STORAGE',
-    default     => '1',
-    description => 'Use a deep filesystem hierarchy for events',
-    help        => q`
-      This option is now the default for new ZoneMinder systems and
-      should not be changed. Previous versions of ZoneMinder stored
-      all events for a monitor under one folder. Enabling
-      USE_DEEP_STORAGE causes ZoneMinder to store events under a
-      folder structure that follows year/month/day/hour/min/second.
-      Storing events this way avoids the limitation of storing more
-      than 32k files in a single folder inherent in some filesystems.
-      It is important to note that you cannot simply change this
-      option. You must stop zoneminder, enable USE_DEEP_STORAGE, and
-      then run "sudo zmupdate.pl --migrate-events". FAILURE TO DO
-      SO WILL RESULT IN LOSS OF YOUR DATA! Consult the ZoneMinder
-      WiKi for further details.
-      `,
-    type        => $types{boolean},
-    category    => 'hidden',
-  },
-  {
     name        => 'ZM_COLOUR_JPEG_FILES',
     default     => '0',
     description => 'Colourise greyscale JPEG files',
@@ -797,75 +776,6 @@ our @options = (
       quality specified by the previous options.
       `,
     type        => $types{integer},
-    category    => 'images',
-  },
-  {
-    name        => 'ZM_MPEG_TIMED_FRAMES',
-    default     => '1',
-    description => 'Tag video frames with a timestamp for more realistic streaming',
-    help        => q`
-      When using streamed MPEG based video, either for live monitor
-      streams or events, ZoneMinder can send the streams in two ways.
-      If this option is selected then the timestamp for each frame,
-      taken from it's capture time, is included in the stream. This
-      means that where the frame rate varies, for instance around an
-      alarm, the stream will still maintain it's 'real' timing. If
-      this option is not selected then an approximate frame rate is
-      calculated and that is used to schedule frames instead. This
-      option should be selected unless you encounter problems with
-      your preferred streaming method.
-      `,
-    type        => $types{boolean},
-    category    => 'images',
-  },
-  {
-    name        => 'ZM_MPEG_LIVE_FORMAT',
-    default     => 'swf',
-    description => q`What format 'live' video streams are played in`,
-    help        => q`
-      When using MPEG mode ZoneMinder can output live video. However
-      what formats are handled by the browser varies greatly between
-      machines. This option allows you to specify a video format
-      using a file extension format, so you would just enter the
-      extension of the file type you would like and the rest is
-      determined from that. The default of 'asf' works well under
-      Windows with Windows Media Player but I'm currently not sure
-      what, if anything, works on a Linux platform. If you find out
-      please let me know! If this option is left blank then live
-      streams will revert to being in motion jpeg format
-      `,
-    type        => $types{string},
-    category    => 'images',
-  },
-  {
-    name        => 'ZM_MPEG_REPLAY_FORMAT',
-    default     => 'swf',
-    description => q`What format 'replay' video streams are played in`,
-    help        => q`
-      When using MPEG mode ZoneMinder can replay events in encoded
-      video format. However what formats are handled by the browser
-      varies greatly between machines. This option allows you to
-      specify a video format using a file extension format, so you
-      would just enter the extension of the file type you would like
-      and the rest is determined from that. The default of 'asf'
-      works well under Windows with Windows Media Player and 'mpg',
-      or 'avi' etc should work under Linux. If you know any more then
-      please let me know! If this option is left blank then live
-      streams will revert to being in motion jpeg format
-      `,
-    type        => $types{string},
-    category    => 'images',
-  },
-  {
-    name        => 'ZM_RAND_STREAM',
-    default     => '1',
-    description => 'Add a random string to prevent caching of streams',
-    help        => q`
-      Some browsers can cache the streams used by ZoneMinder. In
-      order to prevent this a harmless random string can be appended
-      to the url to make each invocation of the stream appear unique.
-      `,
-    type        => $types{boolean},
     category    => 'images',
   },
   {
@@ -959,37 +869,6 @@ our @options = (
       Any other blend percentage will be rounded to the nearest
       possible one. The alternative is to switch this option off
       and use standard blending instead, which is slower.
-      `,
-    type        => $types{boolean},
-    category    => 'config',
-  },
-  {
-    name        => 'ZM_OPT_ADAPTIVE_SKIP',
-    default     => '1',
-    description => 'Should frame analysis try and be efficient in skipping frames',
-    help        => q`
-      In previous versions of ZoneMinder the analysis daemon would
-      attempt to keep up with the capture daemon by processing the
-      last captured frame on each pass. This would sometimes have the
-      undesirable side-effect of missing a chunk of the initial
-      activity that caused the alarm because the pre-alarm frames
-      would all have to be written to disk and the database before
-      processing the next frame, leading to some delay between the
-      first and second event frames. Setting this option enables a
-      newer adaptive algorithm where the analysis daemon attempts to
-      process as many captured frames as possible, only skipping
-      frames when in danger of the capture daemon overwriting yet to
-      be processed frames. This skip is variable depending on the
-      size of the ring buffer and the amount of space left in it.
-      Enabling this option will give you much better coverage of the
-      beginning of alarms whilst biasing out any skipped frames
-      towards the middle or end of the event. However you should be
-      aware that this will have the effect of making the analysis
-      daemon run somewhat behind the capture daemon during events and
-      for particularly fast rates of capture it is possible for the
-      adaptive algorithm to be overwhelmed and not have time to react
-      to a rapid build up of pending frames and thus for a buffer
-      overrun condition to occur.
       `,
     type        => $types{boolean},
     category    => 'config',
@@ -1103,59 +982,6 @@ our @options = (
     category  => 'network',
   },
   {
-    name        => 'ZM_MIN_RTP_PORT',
-    default     => '40200',
-    description => 'Minimum port that ZoneMinder will listen for RTP traffic on',
-    help        => q`
-      When ZoneMinder communicates with MPEG4 capable cameras using
-      RTP with the unicast method it must open ports for the camera
-      to connect back to for control and streaming purposes. This
-      setting specifies the minimum port number that ZoneMinder will
-      use. Ordinarily two adjacent ports are used for each camera,
-      one for control packets and one for data packets. This port
-      should be set to an even number, you may also need to open up a
-      hole in your firewall to allow cameras to connect back if you
-      wish to use unicasting.
-      `,
-    type        => $types{integer},
-    category    => 'network',
-  },
-  {
-    name        => 'ZM_MAX_RTP_PORT',
-    default     => '40499',
-    description => 'Maximum port that ZoneMinder will listen for RTP traffic on',
-    help        => q`
-      When ZoneMinder communicates with MPEG4 capable cameras using
-      RTP with the unicast method it must open ports for the camera
-      to connect back to for control and streaming purposes. This
-      setting specifies the maximum port number that ZoneMinder will
-      use. Ordinarily two adjacent ports are used for each camera,
-      one for control packets and one for data packets. This port
-      should be set to an even number, you may also need to open up a
-      hole in your firewall to allow cameras to connect back if you
-      wish to use unicasting. You should also ensure that you have
-      opened up at least two ports for each monitor that will be
-      connecting to unicasting network cameras.
-      `,
-    type        => $types{integer},
-    category    => 'network',
-  },
-  {
-    name        => 'ZM_OPT_FFMPEG',
-    default     => '@OPT_FFMPEG@',
-    description => 'Is the ffmpeg video encoder/decoder installed',
-    help        => q`
-      ZoneMinder can optionally encode a series of video images into
-      an MPEG encoded movie file for viewing, downloading or storage.
-      This option allows you to specify whether you have the ffmpeg
-      tools installed. Note that creating MPEG files can be fairly
-      CPU and disk intensive and is not a required option as events
-      can still be reviewed as video streams without it.
-      `,
-    type        => $types{boolean},
-    category    => 'images',
-  },
-  {
     name        => 'ZM_PATH_FFMPEG',
     default     => '@PATH_FFMPEG@',
     description => 'Path to (optional) ffmpeg mpeg encoder',
@@ -1164,7 +990,6 @@ our @options = (
       Please note this cannot be edited through the Web UI or API.~~
       It can only be changed through .conf files in @ZM_CONFIG_SUBDIR@~~
     ',
-    requires    => [ { name=>'ZM_OPT_FFMPEG', value=>'1' } ],
     type        => $types{abs_path},
     category    => 'images',
     system      => 1,
@@ -1201,7 +1026,6 @@ our @options = (
       are given before the -i option). Check the ffmpeg documentation
       for a full list of options which may be used here.
       `,
-    requires    => [ { name=>'ZM_OPT_FFMPEG', value=>'1' } ],
     type        => $types{string},
     category    => 'images',
   },
@@ -1218,7 +1042,6 @@ our @options = (
       common one will often be to force an output frame rate
       supported by the video encoder.
       `,
-    requires    => [ { name=>'ZM_OPT_FFMPEG', value=>'1' } ],
     type        => $types{string},
     category    => 'images',
   },
@@ -1235,23 +1058,7 @@ our @options = (
       web video, adding '**' defines the default format for phone
       video.
       `,
-    requires    => [ { name=>'ZM_OPT_FFMPEG', value=>'1' } ],
     type        => $types{string},
-    category    => 'images',
-  },
-  {
-    name        => 'ZM_FFMPEG_OPEN_TIMEOUT',
-    default     => '10',
-    description => 'Timeout in seconds when opening a stream.',
-    help        => q`
-      When Ffmpeg is opening a stream, it can take a long time before
-      failing; certain circumstances even seem to be able to lock
-      indefinitely. This option allows you to set a maximum time in
-      seconds to pass before closing the stream and trying to reopen
-      it again.
-      `,
-    requires    => [ { name=>'ZM_OPT_FFMPEG', value=>'1' } ],
-    type        => $types{integer},
     category    => 'images',
   },
   {
@@ -1951,23 +1758,6 @@ our @options = (
       `,
     type        => $types{boolean},
     category    => 'web',
-  },
-  {
-    name        => 'ZM_STRICT_VIDEO_CONFIG',
-    default     => '1',
-    description => 'Allow errors in setting video config to be fatal',
-    help        => q`
-      With some video devices errors can be reported in setting the
-      various video attributes when in fact the operation was
-      successful. Switching this option off will still allow these
-      errors to be reported but will not cause them to kill the video
-      capture daemon. Note however that doing this will cause all
-      errors to be ignored including those which are genuine and
-      which may cause the video capture to not function correctly.
-      Use this option with caution.
-      `,
-    type        => $types{boolean},
-    category    => 'config',
   },
   {
     name          =>  'ZM_LD_PRELOAD',
@@ -2672,23 +2462,6 @@ our @options = (
     category    => 'config',
   },
   {
-    name        => 'ZM_DEFAULT_ASPECT_RATIO',
-    default     => '4:3',
-    description => 'The default width:height aspect ratio used in monitors',
-    help        => q`
-      When specifying the dimensions of monitors you can click a
-      checkbox to ensure that the width stays in the correct ratio to
-      the height, or vice versa. This setting allows you to indicate
-      what the ratio of these settings should be. This should be
-      specified in the format <width value>:<height value> and the
-      default of 4:3 normally be acceptable but 11:9 is another
-      common setting. If the checkbox is not clicked when specifying
-      monitor dimensions this setting has no effect.
-      `,
-    type        => $types{string},
-    category    => 'config',
-  },
-  {
     name        => 'ZM_USER_SELF_EDIT',
     default     => '0',
     description => 'Allow unprivileged users to change their details',
@@ -2800,7 +2573,8 @@ our @options = (
       existence.
       `,
     type        => $types{string},
-    category    => 'telemetry',
+    readonly    => 1,
+    category    => 'dynamic',
   },
   {
     name        => 'ZM_TELEMETRY_LAST_UPLOAD',
@@ -2809,23 +2583,7 @@ our @options = (
     help        => '',
     type        => $types{integer},
     readonly    => 1,
-    category    => 'telemetry',
-  },
-  {
-    name        => 'ZM_TELEMETRY_INTERVAL',
-    default     => '14*24*60*60',
-    description => 'Interval in seconds between telemetry updates.',
-    help        => 'This value can be expressed as a mathematical expression for ease.',
-    type        => $types{string},
-    category    => 'telemetry',
-  },
-  {
-    name        => 'ZM_TELEMETRY_SERVER_ENDPOINT',
-    default     => 'https://telemetry.zoneminder.com/index.php',
-    description => 'URL that ZoneMinder will send usage data to',
-    help        => '',
-    type        => $types{url},
-    category    => 'hidden',
+    category    => 'dynamic',
   },
   {
     name        => 'ZM_UPDATE_CHECK_PROXY',
@@ -3141,7 +2899,7 @@ our @options = (
     help        => '',
     type        => $types{string},
     readonly    => 1,
-    category    => 'version',
+    category    => 'dynamic',
   },
   {
     name        => 'ZM_DYN_CURR_VERSION',
@@ -3153,7 +2911,7 @@ our @options = (
     help        => '',
     type        => $types{string},
     readonly    => 1,
-    category    => 'version',
+    category    => 'dynamic',
   },
   {
     name        => 'ZM_DYN_DB_VERSION',
@@ -3162,7 +2920,7 @@ our @options = (
     help        => '',
     type        => $types{string},
     readonly    => 1,
-    category    => 'version',
+    category    => 'dynamic',
   },
   {
     name        => 'ZM_DYN_LAST_CHECK',
@@ -3171,7 +2929,7 @@ our @options = (
     help        => '',
     type        => $types{integer},
     readonly    => 1,
-    category    => 'version',
+    category    => 'dynamic',
   },
   {
     name        => 'ZM_DYN_NEXT_REMINDER',
@@ -3180,7 +2938,7 @@ our @options = (
     help        => '',
     type        => $types{string},
     readonly    => 1,
-    category    => 'version',
+    category    => 'dynamic',
   },
   {
     name        => 'ZM_DYN_DONATE_REMINDER_TIME',

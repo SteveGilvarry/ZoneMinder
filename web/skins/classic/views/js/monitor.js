@@ -7,34 +7,9 @@ function updateMonitorDimensions(element) {
   var form = element.form;
   if ( element.type == 'number' ) {
     // either width or height
-
-    var widthFactor = parseInt(defaultAspectRatio.replace(/:.*$/, ''));
-    var heightFactor = parseInt(defaultAspectRatio.replace(/^.*:/, ''));
-
     var monitorWidth = parseInt(form.elements['newMonitor[Width]'].value);
     var monitorHeight = parseInt(form.elements['newMonitor[Height]'].value);
 
-    // The WebSite monitor type renders Width/Height without a preserveAspectRatio checkbox.
-    if ( form.elements['preserveAspectRatio'] && form.elements['preserveAspectRatio'].checked ) {
-      switch ( element.name ) {
-        case 'newMonitor[Width]':
-          if ( monitorWidth >= 0 ) {
-            form.elements['newMonitor[Height]'].value = Math.round((monitorWidth * heightFactor) / widthFactor);
-          } else {
-            form.elements['newMonitor[Height]'].value = '';
-          }
-          monitorHeight = parseInt(form.elements['newMonitor[Height]'].value);
-          break;
-        case 'newMonitor[Height]':
-          if ( monitorHeight >= 0 ) {
-            form.elements['newMonitor[Width]'].value = Math.round((monitorHeight * widthFactor) / heightFactor);
-          } else {
-            form.elements['newMonitor[Width]'].value = '';
-          }
-          monitorWidth = parseInt(form.elements['newMonitor[Width]'].value);
-          break;
-      }
-    }
     // If we find a matching option in the dropdown, select it or select custom
 
     var option = $j('select[name="dimensions_select"] option[value="'+monitorWidth+'x'+monitorHeight+'"]');

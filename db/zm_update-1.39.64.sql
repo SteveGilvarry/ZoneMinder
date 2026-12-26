@@ -55,3 +55,72 @@ SET @s = (SELECT IF(
 PREPARE stmt FROM @s;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
+
+--
+-- An option on a simple Options page has the page after its tab in Category.
+-- What ZoneMinder keeps for itself leaves the pages.
+--
+
+SELECT 'Putting options on the simple pages';
+UPDATE `Config` SET `Category` = 'web/general'
+ WHERE `Name` IN (
+   'ZM_CSS_DEFAULT',
+   'ZM_LANG_DEFAULT',
+   'ZM_LOCALE_DEFAULT',
+   'ZM_WEB_HOMEVIEW',
+   'ZM_WEB_TITLE'
+ );
+UPDATE `Config` SET `Category` = 'auth/login'
+ WHERE `Name` IN (
+   'ZM_OPT_USE_AUTH',
+   'ZM_OPT_USE_REMEMBER_ME'
+ );
+UPDATE `Config` SET `Category` = 'system/login'
+ WHERE `Name` IN (
+   'ZM_OPT_USE_API'
+ );
+UPDATE `Config` SET `Category` = 'system/general'
+ WHERE `Name` IN (
+   'ZM_TIMEZONE'
+ );
+UPDATE `Config` SET `Category` = 'logging/system'
+ WHERE `Name` IN (
+   'ZM_LOG_DATABASE_LIMIT'
+ );
+UPDATE `Config` SET `Category` = 'web/alerts'
+ WHERE `Name` IN (
+   'ZM_WEB_SOUND_ON_ALARM',
+   'ZM_WEB_ALARM_SOUND'
+ );
+UPDATE `Config` SET `Category` = 'mail/alerts'
+ WHERE `Name` IN (
+   'ZM_OPT_EMAIL',
+   'ZM_EMAIL_HOST',
+   'ZM_FROM_EMAIL',
+   'ZM_URL'
+ );
+UPDATE `Config` SET `Category` = 'system/system'
+ WHERE `Name` IN (
+   'ZM_OPT_CONTROL',
+   'ZM_CHECK_FOR_UPDATES'
+ );
+UPDATE `Config` SET `Category` = 'telemetry/system'
+ WHERE `Name` IN (
+   'ZM_TELEMETRY_DATA'
+ );
+UPDATE `Config` SET `Category` = 'dynamic'
+ WHERE `Name` IN (
+   'ZM_TELEMETRY_UUID',
+   'ZM_TELEMETRY_LAST_UPLOAD',
+   'ZM_DYN_LAST_VERSION',
+   'ZM_DYN_CURR_VERSION',
+   'ZM_DYN_DB_VERSION',
+   'ZM_DYN_LAST_CHECK',
+   'ZM_DYN_NEXT_REMINDER'
+ );
+UPDATE `Config` SET `Category` = 'web/recordings'
+ WHERE `Name` IN (
+   'ZM_WEB_EVENT_SORT_ORDER',
+   'ZM_WEB_EVENTS_PER_PAGE',
+   'ZM_WEB_LIST_THUMBS'
+ );

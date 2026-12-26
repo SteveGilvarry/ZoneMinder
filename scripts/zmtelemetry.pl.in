@@ -90,12 +90,7 @@ if (defined $interval) {
   $interval = eval($interval);
   Fatal('--interval must evaluate to a positive number of seconds') if $@ or !$interval or $interval <= 0;
 } else {
-  my ($cfg_interval) = ($Config{ZM_TELEMETRY_INTERVAL} // '') =~ /^([\d\s*+\-\/()]+)$/;
-  $interval = eval($cfg_interval) if defined $cfg_interval;
-  if (!defined $cfg_interval or $@ or !$interval or $interval <= 0) {
-    Warning("Invalid ZM_TELEMETRY_INTERVAL '".($Config{ZM_TELEMETRY_INTERVAL} // '')."', falling back to 86400");
-    $interval = 86400;
-  }
+  $interval = 14*24*60*60;
 }
 
 print('ZoneMinder Telemetry Agent starting at '.strftime('%y/%m/%d %H:%M:%S', localtime())."\n");
@@ -215,7 +210,7 @@ sub sendData {
   my $msg = shift;
 
   my $ua = LWP::UserAgent->new(timeout => 30);
-  my $server_endpoint = $Config{ZM_TELEMETRY_SERVER_ENDPOINT};
+  my $server_endpoint = 'https://telemetry.zoneminder.com/index.php';
 
   if ($Config{ZM_UPDATE_CHECK_PROXY}) {
     $ua->proxy('https', $Config{ZM_UPDATE_CHECK_PROXY});
@@ -474,7 +469,7 @@ console under Options.
                 for the defined interval since last upload.
  --help         Display usage information
  --show         Displays telemetry data that is sent to zoneminder
- --interval     Override the default configured interval since last upload. 
+ --interval     Seconds between uploads, instead of 14 days. 
                 The value should be given in seconds, but can be an expression
                 such as 24*60*60.
  --version      Output the version of ZoneMinder.

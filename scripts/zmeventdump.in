@@ -17,8 +17,7 @@
 #      COMPANY:
 #      VERSION:  3.0
 #      CREATED:  02/27/2008 05:39:00 PM PST
-#     REVISION:  --- Update for changed zmfilter and
-#                    ZM_USE_DEEP_STORAGE
+#     REVISION:  --- Update for changed zmfilter
 #===============================================================================
 
 # Edit these to suit your configuration

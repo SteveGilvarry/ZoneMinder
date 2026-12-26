@@ -59,7 +59,7 @@ foreach my $case (
 # %EV% without a DefaultVideo and %EVM% both attach a generated recording.
 # Like the monitor's own recordings, the part type must be the container's
 # real media type, not "video/" plus the configured format string.
-$Config{ZM_OPT_FFMPEG} = 1;
+$Config{ZM_PATH_FFMPEG} = $^X; # anything that can run
 foreach my $case (
   [ 'mkv',  'video/x-matroska' ],
   [ 'webm', 'video/webm' ],

@@ -42,7 +42,7 @@ package main;
 our %Config = (
   ZM_URL => 'http://zm/index.php',
   ZM_FROM_EMAIL => 'zm@example.com',
-  ZM_OPT_FFMPEG => 1,
+  ZM_PATH_FFMPEG => $^X,
   ZM_FFMPEG_FORMATS => 'mp4*',
 );
 our %rows;

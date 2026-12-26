@@ -303,7 +303,7 @@ echo htmlSelect('filter[Query][skip_locked]',
               <input type="checkbox" id="filter[UpdateDiskSpace]" name="filter[UpdateDiskSpace]" value="1"<?php echo !$filter->UpdateDiskSpace() ? '' : ' checked="checked"' ?> data-on-click-this="updateButtons"/>
             </p>
 <?php
-if ( ZM_OPT_FFMPEG ) {
+if ( is_executable(ZM_PATH_FFMPEG) ) {
 ?>
             <p>
               <label for="filter[AutoVideo]"><?php echo translate('FilterVideoEvents') ?></label>

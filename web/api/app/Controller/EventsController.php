@@ -844,8 +844,8 @@ class EventsController extends AppController {
     if (!$this->Event->exists($id)) {
       throw new NotFoundException(__('Invalid event'));
     }
-    if (!(defined('ZM_OPT_FFMPEG') and ZM_OPT_FFMPEG)) {
-      throw new BadRequestException(__('Video generation is turned off (ZM_OPT_FFMPEG)'));
+    if (!(defined('ZM_PATH_FFMPEG') and is_executable(ZM_PATH_FFMPEG))) {
+      throw new BadRequestException(__('Video generation needs ffmpeg, and ZM_PATH_FFMPEG is not a program that can run'));
     }
 
     $data = $this->request->data;

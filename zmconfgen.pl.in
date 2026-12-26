@@ -35,7 +35,7 @@ my $config_sql = '@CMAKE_CURRENT_BINARY_DIR@/db/zm_create.sql';
 
 ## Categories that are web-UI-only and not needed by C++ daemons
 my %web_only_categories = map { $_ => 1 } qw(
-  web dynamic version
+  web dynamic
 );
 
 ## Specific options from daemon-relevant categories that are actually web-only

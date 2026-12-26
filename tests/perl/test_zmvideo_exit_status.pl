@@ -55,7 +55,6 @@ sub import {
 }
 sub untaint { my ($v) = $_[0] =~ /^(.*)$/; return $v; }
 %ZoneMinder::Config = (
-  ZM_OPT_FFMPEG => 1,
   ZM_FFMPEG_FORMATS => untaint($ENV{TEST_FORMATS}),
   ZM_PATH_FFMPEG => untaint($ENV{TEST_FFMPEG}),
   ZM_PATH_LOGS => untaint($ENV{TEST_LOGS}),

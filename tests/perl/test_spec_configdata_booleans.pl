@@ -56,7 +56,6 @@ foreach my $edit (@edits) {
 open($fh, '<', "$dir/ConfigData.pm.in") or die "Can't read $dir/ConfigData.pm.in: $!";
 my $code = do { local $/; <$fh> };
 close($fh);
-$code =~ s/\@OPT_FFMPEG\@/1/g;
 $code =~ s/\@[A-Z_]+\@/x/g;
 
 BEGIN { $INC{'ZoneMinder/Base.pm'} = 1; }

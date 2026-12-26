@@ -124,11 +124,6 @@ if ( !( $filter_id or $filter_name or $event_id ) || ($event_id and ( $event_id 
   pod2usage(-exitstatus => -1);
 }
 
-if ( ! $Config{ZM_OPT_FFMPEG} ) {
-  print( STDERR "Mpeg encoding is not currently enabled\n" );
-  exit(-1);
-}
-
 if ( !defined $format ) {
   # The default web format is the one marked with a single '*', '**' marks the phone format.
   $format = 'mpg';

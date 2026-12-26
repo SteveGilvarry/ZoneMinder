@@ -382,9 +382,7 @@ class Event extends ZM_Object {
       if ( ( (!isset($args['mode'])) or ( $args['mode'] != 'single' ) ) && !empty($GLOBALS['connkey']) ) {
         $args['connkey'] = $GLOBALS['connkey'];
       }
-      if ( ZM_RAND_STREAM ) {
-        $args['rand'] = time();
-      }
+      $args['rand'] = time();
     }
 
     if ( ZM_OPT_USE_AUTH ) {

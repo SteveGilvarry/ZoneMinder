@@ -37,7 +37,7 @@ class BadRequestException extends Exception {}
 class InternalErrorException extends Exception {}
 class MethodNotAllowedException extends Exception {}
 function __($s) { return $s; }
-define('ZM_OPT_FFMPEG', 1);
+define('ZM_PATH_FFMPEG', PHP_BINARY);
 define('ZM_FFMPEG_FORMATS', 'mpg mpeg wmv asf avi* mov swf 3gp**');
 
 eval('namespace ZM; class Event {

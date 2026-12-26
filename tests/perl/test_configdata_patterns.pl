@@ -17,7 +17,6 @@ my $src = "$FindBin::Bin/../../scripts/ZoneMinder/lib/ZoneMinder/ConfigData.pm.i
 open(my $fh, '<', $src) or die "Can't open $src: $!";
 my $code = do { local $/; <$fh> };
 close($fh);
-$code =~ s/\@OPT_FFMPEG\@/1/g;
 $code =~ s/\@[A-Z_]+\@/x/g;
 
 BEGIN { $INC{'ZoneMinder/Base.pm'} = 1; }

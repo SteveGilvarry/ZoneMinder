@@ -41,7 +41,7 @@ It can also apply and configure upgrades etc, including on the fly upgrades.
                                      If not interactive zmupdate.pl will stay running, checking every hour.
                                      If interactive will try once, print out result and quit.
  -f, --freshen                     - Freshen the configuration in the database. Equivalent of old zmconfig.pl -noi
- --migrate-events                  - Update database structures as per USE_DEEP_STORAGE setting.
+ --migrate-events                  - Move events to deep storage, a folder for each part of the date and time.
  --rename                          - Rename event image files from the old capture-NNN.jpg and
                                      analyse-NNN.jpg form to NNN-capture.jpg and NNN-analyse.jpg
  --zone-fix                        - For zones in percent units, multiply the Min/Max Alarm, Filter
@@ -326,12 +326,6 @@ Press \'y\' to continue or \'n\' to abort : ');
       symlink($newTimePath, $idLink) or die("Can't symlink $newTimePath -> $idLink: $!");
       rename($oldEventPath, $newEventPath) or die("Can't move $oldEventPath -> $newEventPath: $!");
     }
-    $sth->finish();
-
-    print("Updating configuration.\n");
-    $sql = "UPDATE `Config` SET `Value` = ? WHERE `Name` = 'ZM_USE_DEEP_STORAGE'";
-    $sth = $dbh->prepare_cached($sql) or die( "Can't prepare '$sql': ".$dbh->errstr());
-    $res = $sth->execute(1) or die("Can't execute: ".$sth->errstr());
     $sth->finish();
 
     print("All events converted.\n\n");

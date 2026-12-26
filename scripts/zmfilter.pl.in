@@ -429,7 +429,7 @@ sub checkFilterEvent {
       $filter->{AutoTagId}, $Event->{Id}, $filter->{UserId});
     zmDbExecute('UPDATE `Tags` SET `LastAssignedDate`=NOW() WHERE `Id`=?', $filter->{AutoTagId});
   }
-  if ( $Config{ZM_OPT_FFMPEG} && $filter->{AutoVideo} ) {
+  if ( $filter->{AutoVideo} and -x $Config{ZM_PATH_FFMPEG} ) {
     if ( !$Event->{Videoed} ) {
       # zmc writes a recording to incomplete.<container> and renames it when the
       # event ends, so while there is no EndDateTime the file is unfinished: leave Videoed
@@ -1099,7 +1099,7 @@ sub substituteTags {
           my $video = basename($Event->DefaultVideo());
           my $type = videoMimeType($video);
           push @$attachments_ref, { type=>$type, path=>join('/', $Event->Path(), $video) };
-        } elsif ( $Config{ZM_OPT_FFMPEG} ) {
+        } elsif ( -x $Config{ZM_PATH_FFMPEG} ) {
           my ( $format, $path ) = generateVideo($filter, $Event);
           if ( !$format ) {
             return undef;

@@ -1184,7 +1184,7 @@ bool EventStream::sendFrame(Microseconds delta_us) {
     // another monitor or a video-backed frame (RGBA, not the jpegs' RGB24) is
     // converted to them (refs #4186).
     vid_stream->EncodeImage(*send_image,
-                            config.mpeg_timed_frames,
+                            true,
                             delta_us.count() * 1000);
   } else {
     bool send_raw = (type == STREAM_JPEG) && ((scale >= ZM_SCALE_BASE) && (zoom == ZM_SCALE_BASE)) && !reuse_filepath_.empty();

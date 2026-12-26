@@ -55,9 +55,9 @@ file_put_contents($stub_dir.'/Storage.php', '<?php namespace ZM; class Storage e
 set_include_path($stub_dir.PATH_SEPARATOR.$root.'/web/includes'.PATH_SEPARATOR.get_include_path());
 
 // Constants Monitor.php reads.
-foreach (array('ZM_OPT_USE_AUTH'=>false, 'ZM_RAND_STREAM'=>false, 'ZM_MIN_STREAMING_PORT'=>0,
-    'ZM_WEB_VIDEO_MAXFPS'=>10, 'ZM_WEB_STREAM_METHOD'=>'jpeg', 'ZM_WEB_VIDEO_BITRATE'=>0,
-    'ZM_MPEG_LIVE_FORMAT'=>'', 'ZM_RTSP2WEB_PATH'=>'', 'ZM_GO2RTC_PATH'=>'') as $name => $value) {
+foreach (array('ZM_OPT_USE_AUTH'=>false, 'ZM_MIN_STREAMING_PORT'=>0,
+    'ZM_WEB_VIDEO_MAXFPS'=>10,
+    'ZM_RTSP2WEB_PATH'=>'', 'ZM_GO2RTC_PATH'=>'') as $name => $value) {
   if (!defined($name)) define($name, $value);
 }
 

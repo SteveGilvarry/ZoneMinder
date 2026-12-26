@@ -604,9 +604,7 @@ class Monitor extends ZM_Object {
         $args['user'] = $_SESSION['username'] ?? '';
       }
     }
-    if (ZM_RAND_STREAM) {
-      $args['rand'] = time();
-    }
+    $args['rand'] = time();
 
     # zms doesn't support width & height, so if no scale is set, default it
     if (!isset($args['scale'])) {

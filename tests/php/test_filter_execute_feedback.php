@@ -60,7 +60,8 @@ namespace {
     }
   }
 
-  foreach (array('FFMPEG', 'UPLOAD', 'EMAIL', 'MESSAGE') as $opt) define("ZM_OPT_$opt", 1);
+  foreach (array('UPLOAD', 'EMAIL', 'MESSAGE') as $opt) define("ZM_OPT_$opt", 1);
+  define('ZM_PATH_FFMPEG', PHP_BINARY);
   function canView($a) { return true; }
   function validCardinal($i) { return preg_replace('/\D/', '', $i); }
   function validInt($i) { return preg_replace('/[^\-\d]/', '', $i); }

@@ -1053,10 +1053,6 @@ echo htmlSelect('newMonitor[Decoder]', $decoders, $decoder);
 ?>
           
         </li>
-        <li class="PreserveAspect">
-          <label><?php echo translate('PreserveAspect') ?></label>
-          <input type="checkbox" name="preserveAspectRatio" value="1"/>
-        </li>
         <li class="Orientation">
           <label><?php echo translate('Orientation') ?></label>
           <?php echo htmlselect('newMonitor[Orientation]', $orientations, $monitor->Orientation());?>

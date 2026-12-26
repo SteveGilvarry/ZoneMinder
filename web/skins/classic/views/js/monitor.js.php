@@ -1,6 +1,5 @@
 const hasOnvif = <?php echo ZM_HAS_ONVIF ?>;
 const useAuth = <?php echo ZM_OPT_USE_AUTH ? 'true' : 'false' ?>;
-const defaultAspectRatio = '<?php echo ZM_DEFAULT_ASPECT_RATIO ?>';
 const messageSavingDataWhenLeavingPage = '<?php echo translate('MessageSavingDataWhenLeavingPage') ?>';
 const onvifStatusLabels = [
   '<?php echo addslashes(translate('OnvifStatusNotInUse')) ?>',

@@ -443,7 +443,7 @@ bool MonitorStream::sendFrame(Image *image, SystemTimePoint timestamp) {
     }
     SystemTimePoint::duration delta_time =  timestamp - base_time;
 
-    /* double pts = */ vid_stream->EncodeImage(*send_image, config.mpeg_timed_frames, delta_time.count());
+    /* double pts = */ vid_stream->EncodeImage(*send_image, true, delta_time.count());
   } else {
     fputs("--" BOUNDARY "\r\n", stdout);
     reserveTempImgBuffer(send_image->Size());

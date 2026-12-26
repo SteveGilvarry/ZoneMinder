@@ -86,8 +86,8 @@ if (isset($_REQUEST['object']) and ($_REQUEST['object'] == 'filter')) {
       }
       if (!$autoTagId) $_REQUEST['filter']['AutoTag'] = 0;
       $_REQUEST['filter']['AutoUnarchive'] = empty($_REQUEST['filter']['AutoUnarchive']) ? 0 : 1;
-      // The view only renders this checkbox when ZM_OPT_FFMPEG is on, so leave the stored value alone otherwise
-      if (ZM_OPT_FFMPEG) {
+      // The view only renders this checkbox when ffmpeg can run, so leave the stored value alone otherwise
+      if (is_executable(ZM_PATH_FFMPEG)) {
         $_REQUEST['filter']['AutoVideo'] = empty($_REQUEST['filter']['AutoVideo']) ? 0 : 1;
       } else {
         unset($_REQUEST['filter']['AutoVideo']);

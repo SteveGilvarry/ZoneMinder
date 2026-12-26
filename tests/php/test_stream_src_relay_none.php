@@ -17,7 +17,6 @@ $root = isset($argv[1]) ? $argv[1] : __DIR__.'/../../web';
 define('ZM_OPT_USE_AUTH', true);
 define('ZM_AUTH_RELAY', 'none');
 define('ZM_AUTH_HASH_IPS', false);
-define('ZM_RAND_STREAM', false);
 define('ZM_MIN_STREAMING_PORT', 0);
 
 $failures = 0;

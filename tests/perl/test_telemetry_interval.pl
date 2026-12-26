@@ -28,76 +28,46 @@ my ($block) = $source =~ /(if\s*\(defined\s*\$interval\)\s*\{.*?\n\}\s*else\s*\{
 die "Could not extract interval validation logic from zmtelemetry.pl.in" unless $block;
 
 sub run_validation {
-  my ($interval_in, $config_in) = @_;
+  my ($interval_in) = @_;
   my $interval = $interval_in;
-  my %Config = (ZM_TELEMETRY_INTERVAL => $config_in);
-  my ($fatal, $warning);
+  my $fatal;
   no warnings 'once';
   local *Fatal = sub { $fatal = $_[0]; die "FATAL: $_[0]\n"; };
-  local *Warning = sub { $warning = $_[0]; };
   eval $block;
-  return ($interval, $fatal, $warning);
+  return ($interval, $fatal);
 }
 
 # 1. CLI --interval checks
 {
-  my ($inv, $fat, $wrn) = run_validation('86400', undef);
+  my ($inv, $fat) = run_validation('86400');
   check('--interval with valid integer', $inv, 86400);
   check('--interval with valid integer has no fatal', $fat, undef);
 
-  ($inv, $fat, $wrn) = run_validation('24*60*60', undef);
+  ($inv, $fat) = run_validation('24*60*60');
   check('--interval with valid arithmetic expression', $inv, 86400);
   check('--interval with arithmetic expression has no fatal', $fat, undef);
 
-  ($inv, $fat, $wrn) = run_validation('bad', undef);
+  ($inv, $fat) = run_validation('bad');
   check('--interval with non-arithmetic characters triggers regex Fatal', $fat, '--interval must be a number of seconds or a simple arithmetic expression');
 
-  ($inv, $fat, $wrn) = run_validation('1/0', undef);
+  ($inv, $fat) = run_validation('1/0');
   check('--interval with division by zero triggers positive number Fatal', $fat, '--interval must evaluate to a positive number of seconds');
 
-  ($inv, $fat, $wrn) = run_validation('(', undef);
+  ($inv, $fat) = run_validation('(');
   check('--interval with parse error triggers positive number Fatal', $fat, '--interval must evaluate to a positive number of seconds');
 
-  ($inv, $fat, $wrn) = run_validation('0', undef);
+  ($inv, $fat) = run_validation('0');
   check('--interval evaluating to 0 triggers positive number Fatal', $fat, '--interval must evaluate to a positive number of seconds');
 
-  ($inv, $fat, $wrn) = run_validation('-60', undef);
+  ($inv, $fat) = run_validation('-60');
   check('--interval evaluating to negative triggers positive number Fatal', $fat, '--interval must evaluate to a positive number of seconds');
 }
 
-# 2. Config ZM_TELEMETRY_INTERVAL checks on the else branch
+# 2. Without --interval
 {
-  my ($inv, $fat, $wrn) = run_validation(undef, '86400');
-  check('config with valid integer sets interval', $inv, 86400);
-  check('config with valid integer produces no warning', $wrn, undef);
-
-  ($inv, $fat, $wrn) = run_validation(undef, '24*60*60');
-  check('config with arithmetic expression sets interval', $inv, 86400);
-  check('config with arithmetic expression produces no warning', $wrn, undef);
-
-  ($inv, $fat, $wrn) = run_validation(undef, '1/0');
-  check('config with division by zero falls back to 86400', $inv, 86400);
-  check('config with division by zero warns', ($wrn // '') =~ /Invalid ZM_TELEMETRY_INTERVAL/ ? 'warned' : ($wrn // '<undef>'), 'warned');
-
-  ($inv, $fat, $wrn) = run_validation(undef, '(');
-  check('config with parse error falls back to 86400', $inv, 86400);
-  check('config with parse error warns', ($wrn // '') =~ /Invalid ZM_TELEMETRY_INTERVAL/ ? 'warned' : ($wrn // '<undef>'), 'warned');
-
-  ($inv, $fat, $wrn) = run_validation(undef, '0');
-  check('config with 0 falls back to 86400', $inv, 86400);
-  check('config with 0 warns', ($wrn // '') =~ /Invalid ZM_TELEMETRY_INTERVAL/ ? 'warned' : ($wrn // '<undef>'), 'warned');
-
-  ($inv, $fat, $wrn) = run_validation(undef, '-3600');
-  check('config with negative value falls back to 86400', $inv, 86400);
-  check('config with negative value warns', ($wrn // '') =~ /Invalid ZM_TELEMETRY_INTERVAL/ ? 'warned' : ($wrn // '<undef>'), 'warned');
-
-  ($inv, $fat, $wrn) = run_validation(undef, 'bad_config');
-  check('config with invalid characters falls back to 86400', $inv, 86400);
-  check('config with invalid characters warns', ($wrn // '') =~ /Invalid ZM_TELEMETRY_INTERVAL/ ? 'warned' : ($wrn // '<undef>'), 'warned');
-
-  ($inv, $fat, $wrn) = run_validation(undef, undef);
-  check('config with undef falls back to 86400', $inv, 86400);
-  check('config with undef warns', ($wrn // '') =~ /Invalid ZM_TELEMETRY_INTERVAL/ ? 'warned' : ($wrn // '<undef>'), 'warned');
+  my ($inv, $fat) = run_validation(undef);
+  check('without --interval it sends every 14 days', $inv, 14*24*60*60);
+  check('and has no fatal', $fat, undef);
 }
 
 print "\n$passes passed, $failures failed\n";
