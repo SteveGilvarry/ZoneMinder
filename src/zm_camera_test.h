@@ -22,6 +22,7 @@
 
 #include <chrono>
 #include <string>
+#include <vector>
 
 // Opens a camera's stream without a monitor, to find out what it sends before
 // the camera is added. "zmc --test" runs these.
@@ -38,7 +39,8 @@ struct CameraTestLimits {
   std::chrono::milliseconds connect{10000};
   std::chrono::milliseconds picture{20000};  // counted from the start, connecting included
   std::chrono::milliseconds measure{3000};
-  std::chrono::milliseconds hold{10000};
+  std::chrono::milliseconds hold{10000};     // counted from when every stream has started
+  std::chrono::milliseconds idle{5000};      // the longest wait for a packet while holding
 };
 
 struct CameraTestStream {
@@ -61,5 +63,23 @@ std::string CameraTestReason(int averror);
 std::string CameraTestJpeg(const AVFrame *frame);
 
 CameraTestStream CameraTestOpen(const CameraTestLink &link, const CameraTestLimits &limits);
+
+enum class CameraTestView { Same, Different, Unclear };
+
+// Whether two pictures, of any size, show the same view. Unclear when either
+// is too even to tell, as at night.
+CameraTestView CameraTestCompare(const AVFrame *a, const AVFrame *b);
+
+struct CameraTestHold {
+  std::string reason;  // "" when every stream kept coming
+  int failed = -1;     // which link did not
+  CameraTestView view = CameraTestView::Unclear;  // of the first two links
+  // The most frames from one key frame to the next, in the first link. Where
+  // the next one had not come by the end, the frames so far count.
+  int key_frame_gap = 0;
+};
+
+// Opens all the links at once, as capture will, and keeps them open
+CameraTestHold CameraTestHoldOpen(const std::vector<CameraTestLink> &links, const CameraTestLimits &limits);
 
 #endif  // ZM_CAMERA_TEST_H

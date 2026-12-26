@@ -25,9 +25,17 @@
 extern "C" {
 #include <libavutil/opt.h>
 #include <libavutil/pixdesc.h>
+#include <libswscale/swscale.h>
 }
 
 #include <algorithm>
+#include <array>
+#include <atomic>
+#include <cmath>
+#include <functional>
+#include <mutex>
+#include <optional>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -36,6 +44,14 @@ using Clock = std::chrono::steady_clock;
 
 constexpr int kJpegLongSide = 960;
 constexpr int kJpegQuality = 80;
+
+// Pictures are compared at this size, in grey
+constexpr int kThumbWidth = 32;
+constexpr int kThumbHeight = 18;
+// Below this spread of grey levels, out of 255, a picture is too even to compare
+constexpr double kMinSpread = 8;
+// Two views of one scene are nearer 1 than this, two scenes nearer 0
+constexpr double kMinCorrelation = 0.2;
 
 // An open stream. Every read ends at the deadline.
 class Input {
@@ -49,6 +65,8 @@ class Input {
   Input &operator=(const Input &) = delete;
 
   void SetDeadline(Clock::time_point deadline) { deadline_ = deadline; }
+  // Ends reads early once set
+  void SetStop(const std::atomic<bool> *stop) { stop_ = stop; }
 
   // Connects as zmc does with the method set to TCP. Returns the reason it
   // failed, or "".
@@ -115,7 +133,7 @@ class Input {
     while (true) {
       av_packet_unref(packet);
       // Interrupt() is not asked when the data is already there
-      if (Clock::now() >= deadline_ or av_read_frame(format_, packet) < 0)
+      if (Interrupt(this) or av_read_frame(format_, packet) < 0)
         return false;
       if (packet->stream_index == video_->index)
         return true;
@@ -134,7 +152,7 @@ class Input {
     Input *input = static_cast<Input *>(opaque);
     if (input->format_ and input->format_->url and input->Moved(input->format_->url))
       input->moved_ = true;
-    return input->moved_ or Clock::now() >= input->deadline_;
+    return input->moved_ or (input->stop_ and *input->stop_) or Clock::now() >= input->deadline_;
   }
 
   static std::string Host(const std::string &url) {
@@ -164,6 +182,7 @@ class Input {
   AVStream *video_ = nullptr;
   AVStream *audio_ = nullptr;
   Clock::time_point deadline_ = Clock::time_point::max();
+  const std::atomic<bool> *stop_ = nullptr;
 };
 
 // Frames a second from a list of times in seconds, in any order. A camera's
@@ -189,6 +208,122 @@ double Rate(std::vector<double> times) {
     count++;
   }
   return count / sum;
+}
+
+struct Thumb {
+  Clock::time_point taken;
+  std::array<uint8_t, kThumbWidth * kThumbHeight> grey;
+};
+
+std::optional<Thumb> MakeThumb(const AVFrame *frame) {
+  SwsContext *scale = sws_getContext(frame->width, frame->height, static_cast<AVPixelFormat>(frame->format),
+                                     kThumbWidth, kThumbHeight, AV_PIX_FMT_GRAY8, SWS_AREA, nullptr, nullptr, nullptr);
+  if (!scale)
+    return std::nullopt;
+  Thumb thumb;
+  thumb.taken = Clock::now();
+  uint8_t *planes[4] = {thumb.grey.data(), nullptr, nullptr, nullptr};
+  int linesizes[4] = {kThumbWidth, 0, 0, 0};
+  sws_scale(scale, frame->data, frame->linesize, 0, frame->height, planes, linesizes);
+  sws_freeContext(scale);
+  return thumb;
+}
+
+CameraTestView CompareThumbs(const Thumb &a, const Thumb &b) {
+  const double size = a.grey.size();
+  double mean_a = 0, mean_b = 0;
+  for (size_t i = 0; i < a.grey.size(); i++) {
+    mean_a += a.grey[i] / size;
+    mean_b += b.grey[i] / size;
+  }
+  double var_a = 0, var_b = 0, both = 0;
+  for (size_t i = 0; i < a.grey.size(); i++) {
+    var_a += (a.grey[i] - mean_a) * (a.grey[i] - mean_a) / size;
+    var_b += (b.grey[i] - mean_b) * (b.grey[i] - mean_b) / size;
+    both += (a.grey[i] - mean_a) * (b.grey[i] - mean_b) / size;
+  }
+  const double spread_a = std::sqrt(var_a), spread_b = std::sqrt(var_b);
+  if (spread_a < kMinSpread or spread_b < kMinSpread)
+    return CameraTestView::Unclear;
+  const double correlation = both / (spread_a * spread_b);
+  Debug(1, "Camera test: the pictures correlate %.2f", correlation);
+  return correlation < kMinCorrelation ? CameraTestView::Different : CameraTestView::Same;
+}
+
+// One of the streams being held, read by a thread of its own
+struct Held {
+  std::string reason;
+  int key_frame_gap = 0;
+  std::vector<Thumb> thumbs;  // of its key frames
+};
+
+// What the threads share. It ends when time is up or when a stream fails.
+struct Holding {
+  explicit Holding(size_t links) : waiting(links) {}
+  std::atomic<size_t> waiting;  // streams that have not started
+  std::atomic<bool> stop{false};
+  std::mutex mutex;
+  int failed = -1;  // the first to fail
+
+  void Fail(int index) {
+    std::lock_guard<std::mutex> lock(mutex);
+    if (!stop and failed < 0)
+      failed = index;
+    stop = true;
+  }
+};
+
+void Hold(int index, const CameraTestLink &link, const CameraTestLimits &limits, Holding &holding, Held &held) {
+  const Clock::time_point start = Clock::now();
+  Input input;
+  input.SetStop(&holding.stop);
+  input.SetDeadline(start + limits.connect);
+  held.reason = input.Open(link);
+  if (!held.reason.empty()) {
+    holding.Fail(index);
+    return;
+  }
+  input.SetDeadline(start + limits.picture);
+  if (!input.FindStreams()) {
+    held.reason = "no_picture";
+    holding.Fail(index);
+    return;
+  }
+
+  FFmpeg_Decoder decoder;
+  FFmpeg_Decoder::Options options;
+  options.label = "the camera test";
+  decoder.Open(input.Video(), options);
+  av_packet_ptr packet{av_packet_alloc()};
+  av_frame_ptr frame;
+  bool started = false;
+  int since_key = 0;
+  while (input.Read(packet.get())) {
+    if (packet->flags & AV_PKT_FLAG_KEY) {
+      held.key_frame_gap = std::max(held.key_frame_gap, since_key);
+      since_key = 0;
+      // Key frames alone are enough to compare the views, and cost little
+      if (decoder.IsOpen() and decoder.Send(packet.get()) > 0 and decoder.Send(nullptr) >= 0
+          and decoder.Receive(frame) > 0) {
+        if (std::optional<Thumb> thumb = MakeThumb(frame.get()))
+          held.thumbs.push_back(*thumb);
+      }
+      if (decoder.IsOpen())
+        decoder.Flush();
+      if (!started)
+        holding.waiting--;
+      started = true;
+    }
+    if (started) {
+      since_key++;
+      input.SetDeadline(Clock::now() + limits.idle);
+    }
+  }
+  held.key_frame_gap = std::max(held.key_frame_gap, since_key);
+  if (!holding.stop) {
+    held.reason = started ? "no_answer" : "no_picture";
+    holding.Fail(index);
+  }
 }
 
 }  // namespace
@@ -294,5 +429,53 @@ CameraTestStream CameraTestOpen(const CameraTestLink &link, const CameraTestLimi
     result.fps = Rate(arrivals);
   result.jpeg = CameraTestJpeg(frame.get());
   result.reason = "";
+  return result;
+}
+
+CameraTestView CameraTestCompare(const AVFrame *a, const AVFrame *b) {
+  const std::optional<Thumb> thumb_a = MakeThumb(a), thumb_b = MakeThumb(b);
+  return thumb_a and thumb_b ? CompareThumbs(*thumb_a, *thumb_b) : CameraTestView::Unclear;
+}
+
+CameraTestHold CameraTestHoldOpen(const std::vector<CameraTestLink> &links, const CameraTestLimits &limits) {
+  Holding holding(links.size());
+  std::vector<Held> held(links.size());
+  std::vector<std::thread> threads;
+  for (size_t i = 0; i < links.size(); i++)
+    threads.emplace_back(Hold, static_cast<int>(i), std::cref(links[i]), std::cref(limits), std::ref(holding),
+                         std::ref(held[i]));
+
+  // A stream that does not start fails by itself, so this wait ends
+  std::optional<Clock::time_point> all_started;
+  while (!holding.stop) {
+    if (!all_started and holding.waiting == 0)
+      all_started = Clock::now();
+    if (all_started and Clock::now() - *all_started >= limits.hold)
+      break;
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+  }
+  holding.stop = true;
+  for (std::thread &thread : threads)
+    thread.join();
+
+  CameraTestHold result;
+  result.failed = holding.failed;
+  if (result.failed >= 0)
+    result.reason = held[result.failed].reason;
+  if (!held.empty())
+    result.key_frame_gap = held[0].key_frame_gap;
+  if (held.size() > 1) {
+    // The two taken closest together, so that something moving matters least
+    auto closest = Clock::duration::max();
+    for (const Thumb &a : held[0].thumbs) {
+      for (const Thumb &b : held[1].thumbs) {
+        const auto apart = a.taken > b.taken ? a.taken - b.taken : b.taken - a.taken;
+        if (apart < closest) {
+          closest = apart;
+          result.view = CompareThumbs(a, b);
+        }
+      }
+    }
+  }
   return result;
 }

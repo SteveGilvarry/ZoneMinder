@@ -248,3 +248,98 @@ TEST_CASE("CameraTestOpen follows an HTTP redirect within the camera", "[camera_
   CHECK(stream.reason == "");
   CHECK(stream.width == 160);
 }
+
+namespace {
+
+// A picture of 8 by 5 blocks. Each seed gives another scene.
+av_frame_ptr Scene(int width, int height, unsigned int seed, bool mirrored = false, int contrast = 100) {
+  int blocks[5][8];
+  for (auto &row : blocks) {
+    for (int &block : row) {
+      seed = seed * 1103515245 + 12345;
+      block = 128 + (static_cast<int>((seed >> 16) % 200) - 100) * contrast / 100;
+    }
+  }
+  av_frame_ptr frame{av_frame_alloc()};
+  frame->format = AV_PIX_FMT_YUV420P;
+  frame->width = width;
+  frame->height = height;
+  REQUIRE(av_frame_get_buffer(frame.get(), 32) == 0);
+  for (int y = 0; y < height; y++) {
+    for (int x = 0; x < width; x++) {
+      const int column = (mirrored ? width - 1 - x : x) * 8 / width;
+      frame->data[0][y * frame->linesize[0] + x] = blocks[y * 5 / height][column];
+    }
+  }
+  memset(frame->data[1], 128, static_cast<size_t>(frame->linesize[1]) * (height / 2));
+  memset(frame->data[2], 128, static_cast<size_t>(frame->linesize[2]) * (height / 2));
+  return frame;
+}
+
+// A camera that sends its video with no protocol around it
+CameraTestLink Raw(const TcpServer &server) {
+  return {"tcp://127.0.0.1:" + std::to_string(server.Port()), "", ""};
+}
+
+}  // namespace
+
+TEST_CASE("CameraTestCompare tells one view from another", "[camera_test]") {
+  const av_frame_ptr scene = Scene(640, 360, 1);
+  const av_frame_ptr black = Scene(640, 360, 1, false, 0);
+  CHECK(CameraTestCompare(scene.get(), Scene(320, 240, 1).get()) == CameraTestView::Same);
+  CHECK(CameraTestCompare(scene.get(), Scene(640, 360, 1, false, 50).get()) == CameraTestView::Same);
+  CHECK(CameraTestCompare(scene.get(), Scene(640, 360, 1, true).get()) == CameraTestView::Different);
+  CHECK(CameraTestCompare(scene.get(), Scene(640, 360, 2).get()) == CameraTestView::Different);
+  CHECK(CameraTestCompare(scene.get(), black.get()) == CameraTestView::Unclear);
+  CHECK(CameraTestCompare(black.get(), scene.get()) == CameraTestView::Unclear);
+}
+
+TEST_CASE("CameraTestHoldOpen keeps streams open", "[camera_test]") {
+  CameraTestLimits limits = Quick();
+  limits.hold = 3s;
+
+  SECTION("one") {
+    EndlessCamera camera(Clip("sidx-moof.mp4").url);
+    CameraTestHold held = CameraTestHoldOpen({Raw(camera)}, limits);
+    CHECK(held.reason == "");
+    CHECK(held.failed == -1);
+    CHECK(held.key_frame_gap == 10);
+  }
+  SECTION("two of the same view") {
+    EndlessCamera camera(Clip("sidx-moof.mp4").url);
+    EndlessCamera small(Clip("sidx-moof.mp4").url);
+    CameraTestHold held = CameraTestHoldOpen({Raw(camera), Raw(small)}, limits);
+    CHECK(held.reason == "");
+    CHECK(held.view == CameraTestView::Same);
+    CHECK(camera.Connections() == 1);
+    CHECK(small.Connections() == 1);
+  }
+}
+
+TEST_CASE("CameraTestHoldOpen names the stream that failed", "[camera_test]") {
+  EndlessCamera camera(Clip("sidx-moof.mp4").url);
+  CameraTestLimits limits = Quick();
+  limits.idle = 500ms;
+
+  SECTION("it never answers") {
+    SilentServer silent;
+    CameraTestHold held = CameraTestHoldOpen({Raw(camera), Raw(silent)}, limits);
+    CHECK(held.reason == "no_answer");
+    CHECK(held.failed == 1);
+  }
+  SECTION("it stops") {
+    EndlessCamera stops(Clip("sidx-moof.mp4").url);
+    stops.burst_then_quiet = true;
+    CameraTestHold held = CameraTestHoldOpen({Raw(camera), Raw(stops)}, limits);
+    CHECK(held.reason == "no_answer");
+    CHECK(held.failed == 1);
+  }
+  SECTION("it refuses a second viewer") {
+    ScriptedServer full([](const std::string &) {
+      return "HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\n\r\n";
+    });
+    CameraTestHold held = CameraTestHoldOpen({Raw(camera), {full.Url("http"), "", ""}}, limits);
+    CHECK(held.reason == "camera_error");
+    CHECK(held.failed == 1);
+  }
+}

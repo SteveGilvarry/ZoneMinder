@@ -21,13 +21,19 @@
 #include "zm_catch2.h"
 
 #include <arpa/inet.h>
+#include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <fstream>
+#include <iterator>
+#include <mutex>
 #include <netinet/in.h>
 #include <poll.h>
+#include <string>
 #include <sys/socket.h>
 #include <thread>
 #include <unistd.h>
+#include <vector>
 
 // A TCP port on the loopback. What it does with a connection is up to serve.
 class TcpServer {
@@ -98,6 +104,108 @@ class SilentServer : public TcpServer {
     while (!stop_ and ::recv(client, &byte, 1, MSG_DONTWAIT) != 0)
       std::this_thread::sleep_for(std::chrono::milliseconds(10));
   }
+};
+
+// A camera that never stops: sends a fragmented mp4's header once, then its
+// fragments over and over at about the rate they play. The timestamps start
+// again on each pass, which a consumer sees as a stream that keeps coming.
+class EndlessCamera : public TcpServer {
+ public:
+  explicit EndlessCamera(const std::string &path) {
+    std::ifstream file(path, std::ios::binary);
+    data_.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+    // Top-level boxes: u32 big-endian size, then a four character type
+    size_t pos = 0;
+    fragments_end_ = data_.size();
+    while (pos + 8 <= data_.size()) {
+      const unsigned char *box = reinterpret_cast<const unsigned char *>(data_.data()) + pos;
+      size_t size = (size_t{box[0]} << 24) | (size_t{box[1]} << 16) | (size_t{box[2]} << 8) | box[3];
+      std::string type(data_.data() + pos + 4, 4);
+      if (type == "moof" and fragments_begin_ == 0)
+        fragments_begin_ = pos;
+      if (type == "mfra")
+        fragments_end_ = pos;
+      if (size < 8)
+        break;
+      pos += size;
+    }
+    REQUIRE(fragments_begin_ > 0);
+    REQUIRE(fragments_end_ > fragments_begin_);
+    Run();
+  }
+  ~EndlessCamera() override { Shutdown(); }
+
+  int Connections() const { return connections_; }
+  bool PeerGone() const { return peer_gone_; }
+  // When each connection was accepted
+  std::vector<std::chrono::steady_clock::time_point> ConnectedAt() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return connected_at_;
+  }
+
+  // Set to stop sending and keep the connection, as a camera that hangs does
+  std::atomic<bool> quiet{false};
+  // Set before a connection to send the whole file at once and then go quiet
+  std::atomic<bool> burst_then_quiet{false};
+
+ protected:
+  void Serve(int client) override {
+    ++connections_;
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      connected_at_.push_back(std::chrono::steady_clock::now());
+    }
+    peer_gone_ = false;
+    if (burst_then_quiet) {
+      if (Send(client, 0, fragments_end_))
+        Hold(client);
+      return;
+    }
+    if (!Send(client, 0, fragments_begin_))
+      return;
+    while (!stop_) {
+      for (size_t pos = fragments_begin_; pos < fragments_end_ and !stop_; pos += kStep) {
+        if (quiet) {
+          Hold(client);
+          return;
+        }
+        if (!Send(client, pos, std::min(pos + kStep, fragments_end_)))
+          return;
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+      }
+    }
+  }
+
+ private:
+  // Sends nothing more, until the peer closes the connection
+  void Hold(int client) {
+    char byte;
+    while (!stop_) {
+      if (::recv(client, &byte, 1, MSG_DONTWAIT) == 0) {
+        peer_gone_ = true;
+        return;
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+  }
+
+  bool Send(int client, size_t begin, size_t end) {
+    if (::send(client, data_.data() + begin, end - begin, MSG_NOSIGNAL)
+        == static_cast<ssize_t>(end - begin))
+      return true;
+    peer_gone_ = true;
+    return false;
+  }
+
+  static constexpr size_t kStep = 1200;
+
+  std::vector<char> data_;
+  size_t fragments_begin_ = 0;
+  size_t fragments_end_ = 0;
+  std::atomic<int> connections_{0};
+  std::atomic<bool> peer_gone_{false};
+  mutable std::mutex mutex_;
+  std::vector<std::chrono::steady_clock::time_point> connected_at_;
 };
 
 #endif  // ZM_TCP_SERVER_H
