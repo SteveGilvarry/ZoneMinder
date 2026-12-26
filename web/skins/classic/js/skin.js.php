@@ -25,7 +25,7 @@
 
 global $user;
 ?>
-const ZM_WEB_VIEWING_TIMEOUT=<?php echo (int)ZM_WEB_VIEWING_TIMEOUT ?>;
+const ZM_WEB_VIEWING_TIMEOUT = <?php echo (int)ZM_WEB_VIEWING_TIMEOUT ?>;
 const AJAX_TIMEOUT = <?php echo (int)ZM_WEB_AJAX_TIMEOUT ?>;
 const navBarRefresh = <?php echo 1000*(int)ZM_WEB_REFRESH_NAVBAR ?>;
 const currentView = '<?php echo $view ?>';
@@ -155,6 +155,7 @@ if ($user) {
   // Only include config if logged in or auth turned off. The login view doesn't require any config.
   global $zm_config;
   foreach ($zm_config as $name=>$c) {
+    if ($name == 'ZM_WEB_VIEWING_TIMEOUT') continue; // Declared above, as a number
     // A password option is never exported, whatever its Private flag says: a table made
     // from an older zm_create.sql has every flag 0 until zmupdate.pl repairs it.
     if (isset($c['Type']) and ($c['Type'] == 'password')) continue;
