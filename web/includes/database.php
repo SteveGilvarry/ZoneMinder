@@ -360,10 +360,6 @@ function getEnumValues($table, $column) {
   return $matches[1];
 }
 
-function getSetValues($table, $column) {
-  return getEnumValues($table, $column);
-}
-
 function getUniqueValues($table, $column, $asString=1) {
   $values = array();
   $sql =  "SELECT DISTINCT `$column` FROM `$table` WHERE (NOT isnull(`$column`) AND `$column` != '') ORDER BY `$column`";

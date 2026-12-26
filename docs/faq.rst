@@ -372,15 +372,6 @@ A typical 100mbit LAN will cope with most setups easily. If you're feeding from 
 
 Disk and Bandwidth calculators are referenced in :ref:`disk_bw_faq`.
 
-How do I build for X10 support?
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-You do not need to rebuild ZM for X10 support. You will need to install the perl module and switch on X10 in the options, then restart. Installing the perl module is covered in the README amongst other places but in summary, do:
-
- perl -MCPAN -eshell
- install X10::ActiveHome
- quit
-
 Extending Zoneminder
 ------------------------
 .. _runstate_cron_example:

@@ -1,14 +1,13 @@
 <?php
 
 /**
- * Verify maxlength attributes on device/AI modal inputs match schema column sizes.
+ * Verify maxlength attributes on AI modal inputs match schema column sizes.
  * Usage: php test_device_ai_inputs_maxlength.php [repo_root]
  */
 
 $root = $argv[1] ?? __DIR__ . '/../..';
 
 $cases = array(
-  array('web/ajax/modals/device.php', 'newDevice[KeyString]', 32, 'db/zm_create.sql.in', null, 'KeyString'),
   array('web/ajax/modals/ai_dataset.php', 'newDataset[Name]', 64, 'db/AI_Models.sql', 'AI_Datasets', 'Name'),
   array('web/ajax/modals/ai_dataset.php', 'newDataset[Version]', 32, 'db/AI_Models.sql', 'AI_Datasets', 'Version'),
   array('web/ajax/modals/ai_model.php', 'newModel[Name]', 64, 'db/AI_Models.sql', 'AI_Models', 'Name'),

@@ -247,9 +247,6 @@ if ( $command =~ /^(?:start|restart)$/ ) {
         runCommand('zmdc.pl start zmtrigger.pl');
       }
     }
-    if ( $Config{ZM_OPT_X10} ) {
-      runCommand('zmdc.pl start zmx10.pl -c start');
-    }
     runCommand('zmdc.pl start zmwatch.pl');
     if ( $Config{ZM_CHECK_FOR_UPDATES} ) {
       runCommand('zmdc.pl start zmupdate.pl -c');

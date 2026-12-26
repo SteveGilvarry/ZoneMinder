@@ -89,7 +89,6 @@ scripts/zmtrigger.pl
 scripts/zmupdate.pl
 scripts/zmvideo.pl
 scripts/zmwatch.pl
-scripts/zmx10.pl
 scripts/ZoneMinder/lib/ZoneMinder/ONVIF.pm
 scripts/zmaudit.pl.8
 scripts/zmaudit.pl.8.gz
@@ -132,8 +131,6 @@ scripts/zmvideo.pl.8
 scripts/zmvideo.pl.8.gz
 scripts/zmwatch.pl.8
 scripts/zmwatch.pl.8.gz
-scripts/zmx10.pl.8
-scripts/zmx10.pl.8.gz
 scripts/zoneminder-zmaudit.pl.8
 scripts/zoneminder-zmaudit.pl.8.gz
 scripts/zoneminder-zmcamtool.pl.8
@@ -160,8 +157,6 @@ scripts/zoneminder-zmvideo.pl.8
 scripts/zoneminder-zmvideo.pl.8.gz
 scripts/zoneminder-zmwatch.pl.8
 scripts/zoneminder-zmwatch.pl.8.gz
-scripts/zoneminder-zmx10.pl.8
-scripts/zoneminder-zmx10.pl.8.gz
 src/*.o
 src/.deps/
 src/CMakeFiles/

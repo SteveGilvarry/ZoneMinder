@@ -70,7 +70,6 @@ too much degradation of performance.
 %cmake  \
 	-DCMAKE_INSTALL_PREFIX=%{zm_instdir} \
 	-DZM_TARGET_DISTRO="OS13" \
-	-DZM_NO_X10=ON \
 	-DENABLE_MMAP=yes
 
 make 

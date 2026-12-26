@@ -395,7 +395,6 @@ if ( $action == 'delete' ) {
       ('Events', 1, 40),
       ('Options', 1, 50),
       ('Log', 1, 60),
-      ('Devices', 1, 70),
       ('IntelGpu', 1, 80),
       ('Groups', 1, 90),
       ('Filters', 1, 100),

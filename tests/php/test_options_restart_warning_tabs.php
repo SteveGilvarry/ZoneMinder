@@ -18,7 +18,7 @@ function restart_for($tab) {
   return optionsNeedRestart(array(array('Name' => 'ZM_X', 'Category' => $tab)));
 }
 
-foreach (array('images', 'MQTT', 'telemetry', 'x10', 'system', 'config', 'logging', 'network', 'mail', 'upload') as $tab) {
+foreach (array('images', 'MQTT', 'telemetry', 'system', 'config', 'logging', 'network', 'mail', 'upload') as $tab) {
   check("saving the $tab tab asks for a restart", restart_for($tab), true);
 }
 foreach (array('web', 'API', 'highband', 'medband', 'lowband') as $tab) {

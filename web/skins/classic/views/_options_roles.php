@@ -36,7 +36,6 @@ require_once('includes/User_Role.php');
                 <th data-sortable="true" class="colGroups"><?php echo translate('Groups') ?></th>
                 <th data-sortable="true" class="colSnapshots"><?php echo translate('Snapshots') ?></th>
                 <th data-sortable="true" class="colSystem"><?php echo translate('System') ?></th>
-                <th data-sortable="true" class="colDevices"><?php echo translate('Devices') ?></th>
                 <th data-sortable="true" class="colUsers"><?php echo translate('Users') ?></th>
               </tr>
             </thead>
@@ -57,7 +56,6 @@ require_once('includes/User_Role.php');
                 <td class="colGroups"><?php echo validHtmlStr($role->Groups()) ?></td>
                 <td class="colSnapshots"><?php echo validHtmlStr($role->Snapshots()) ?></td>
                 <td class="colSystem"><?php echo validHtmlStr($role->System()) ?></td>
-                <td class="colDevices"><?php echo validHtmlStr($role->Devices()) ?></td>
                 <td class="colUsers"><?php echo $user_count ?></td>
               </tr>
 <?php

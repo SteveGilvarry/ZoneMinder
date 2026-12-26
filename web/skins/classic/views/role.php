@@ -118,10 +118,6 @@ echo getNavBarHTML();
                       <th scope="row"><?php echo translate('System') ?></th>
                       <td><?php echo htmlSelect('role[System]', $nve, $Role->System(), ['class'=>'form-control form-control-sm']) ?></td>
                     </tr>
-                    <tr>
-                      <th scope="row"><?php echo translate('Devices') ?></th>
-                      <td><?php echo htmlSelect('role[Devices]', $nve, $Role->Devices(), ['class'=>'form-control form-control-sm']) ?></td>
-                    </tr>
                   </tbody>
                 </table>
               </fieldset>

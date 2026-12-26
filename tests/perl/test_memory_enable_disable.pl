@@ -75,8 +75,7 @@ $action = 0;
 ZoneMinder::Memory::zmMonitorResume($monitor);
 check('resume asks zmc to resume the monitor', $action, RESUME);
 
-# A monitor whose memory is not attached yet, as zmx10 leaves every monitor
-# after reloading its tasks. As with the real backends, reading or writing a
+# A monitor whose memory is not attached yet. As with the real backends, reading or writing a
 # detached monitor fails and logs an error.
 my $shm = '';
 my @errors;

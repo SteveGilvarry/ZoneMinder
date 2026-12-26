@@ -1548,84 +1548,6 @@ function monitorIdsToNames($ids) {
   return $name_string;
 }
 
-function initX10Status() {
-  global $x10_status;
-
-  if ( !isset($x10_status) ) {
-    $socket = socket_create(AF_UNIX, SOCK_STREAM, 0);
-    if ( $socket < 0 ) {
-      ZM\Fatal('socket_create() failed: '.socket_strerror($socket));
-    }
-    $sock_file = ZM_PATH_SOCKS.'/zmx10.sock';
-    if ( @socket_connect($socket, $sock_file) ) {
-      $command = 'status';
-      if ( !socket_write($socket, $command) ) {
-        ZM\Fatal('Can\'t write to control socket: '.socket_strerror(socket_last_error($socket)));
-      }
-      socket_shutdown($socket, 1);
-      $x10Output = '';
-      while ( $x10Response = socket_read($socket, 256) ) {
-        $x10Output .= $x10Response;
-      }
-      socket_close($socket);
-    } else {
-      // Can't connect so use script
-      $command = ZM_PATH_BIN.'/zmx10.pl --command status';
-      //$command .= " 2>/dev/null >&- <&- >/dev/null";
-
-      $x10Output = exec(escapeshellcmd($command));
-    }
-    foreach ( explode("\n", $x10Output) as $x10Response ) {
-      if ( preg_match('/^(\d+)\s+(.+)$/', $x10Response, $matches) ) {
-        $x10_status[$matches[1]] = $matches[2];
-      }
-    }
-  }
-}
-
-function getDeviceStatusX10($key) {
-  global $x10_status;
-
-  initX10Status();
-
-  if ( empty($x10_status[$key]) || !($status = $x10_status[$key]) )
-    $status = 'unknown';
-  return $status;
-}
-
-function setDeviceStatusX10($key, $status) {
-  # The socket message is "status;key", so a ';' in either would add fields to it.
-  if (!is_scalar($key) or !is_scalar($status) or preg_match('/[;\x00-\x1f]/', $key.$status)) {
-    ZM\Warning('Refused X10 command, key and command may not contain ; or control characters');
-    return 'unknown';
-  }
-  $socket = socket_create(AF_UNIX, SOCK_STREAM, 0);
-  if ( $socket < 0 ) {
-    ZM\Fatal('socket_create() failed: '.socket_strerror($socket));
-  }
-  $sock_file = ZM_PATH_SOCKS.'/zmx10.sock';
-  if ( @socket_connect($socket, $sock_file) ) {
-    $command = "$status;$key";
-    if ( !socket_write($socket, $command) ) {
-      ZM\Fatal('Can\'t write to control socket: '.socket_strerror(socket_last_error($socket)));
-    }
-    socket_shutdown($socket, 1);
-    $x10Response = socket_read($socket, 256);
-    socket_close($socket);
-  } else {
-    // Can't connect so use script
-    $command = ZM_PATH_BIN.'/zmx10.pl --command '.escapeshellarg($status);
-    $command .= ' --unit-code '.escapeshellarg( $key );
-    //$command .= " 2>/dev/null >&- <&- >/dev/null";
-    $x10Response = exec($command);
-  }
-  if ( preg_match('/^'.preg_quote($key, '/').'\s+(.*)/', $x10Response, $matches) )
-    $status = $matches[1];
-  else
-    $status = 'unknown';
-  return $status;
-}
-
 function logState() {
   $state = 'ok';
 
@@ -2025,7 +1947,6 @@ function validNum( $input ) {
 // or have nothing selected, with the value that absence means.
 function monitorFormUncheckedDefaults() {
   $types = array(
-      'Triggers' => array(),
       'Controllable' => 0,
       'TrackMotion' => 0,
       'ModectDuringPTZ' =>  0,

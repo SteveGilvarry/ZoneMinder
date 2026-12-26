@@ -3,7 +3,6 @@
 // A failed frames query (500, or ajaxError() answering 200 with result=Error)
 // left the table on "Loading, please wait" for ever, and a failed stats request
 // left "Please wait. Loading from ajax request..." in the detail row.
-// The devices On/Off key must be URL encoded.
 
 const assert = require('assert');
 const fs = require('fs');
@@ -122,10 +121,5 @@ test('frames: failed detail request clears the wait text', () => {
   sandbox.detailFormatter(0, {EventId: 1, FrameId: 2}, $detail);
   state.fail({status: 500, responseText: ''});
   assert.strictEqual(html, '');
-});
-test('devices: key is URL encoded', () => {
-  const {sandbox, state} = load('devices.js');
-  sandbox.processClicks({}, 'On', '', {KeyString: 'A&b=1#'}, null);
-  assert.ok(state.urls[0].endsWith('&key=A%26b%3D1%23'), state.urls[0]);
 });
 process.exit(ok ? 0 : 1);

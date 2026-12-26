@@ -219,7 +219,7 @@ namespace {
       'Id' => 5, 'Name' => 'Garage', 'Type' => 'Ffmpeg', 'Deleted' => 0,
       'Width' => 640, 'Height' => 480, 'Capturing' => 'None', 'Controllable' => 0,
       'ManufacturerId' => '', 'ModelId' => '',
-      'Triggers' => array(), 'TrackMotion' => 0, 'ModectDuringPTZ' => 0,
+      'TrackMotion' => 0, 'ModectDuringPTZ' => 0,
       'RTSP2WebEnabled' => 0, 'Go2RTCEnabled' => 0, 'Go2RTCDisableBackChannel' => 0,
       'JanusEnabled' => 0, 'JanusAudioEnabled' => 0, 'Restream' => 0, 'Exif' => 0,
       'V4LMultiBuffer' => '', 'WallClockTimestamps' => 0, 'RecordAudio' => 0,

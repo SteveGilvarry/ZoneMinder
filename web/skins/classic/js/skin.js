@@ -3263,7 +3263,7 @@ function initPageGeneral() {
     observerNavbarReload.observe(NAVBAR_RELOAD);
   }
 
-  if (['montage', 'watch', 'devices', 'reports', 'monitorpreset', 'monitorprobe', 'onvifprobe', 'timeline'].includes(currentView)) {
+  if (['montage', 'watch', 'reports', 'monitorpreset', 'monitorprobe', 'onvifprobe', 'timeline'].includes(currentView)) {
     mainContent = document.getElementById('page');
   } else if (currentView == 'options') {
     mainContent = document.getElementById('optionsContainer');

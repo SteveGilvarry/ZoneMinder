@@ -1,7 +1,7 @@
 #!/usr/bin/perl
 #
 # A trigger message names its monitor by id.  "01" must name the same monitor
-# as "1", like the id the web UI and zmx10 send.  Before, %monitors was keyed
+# as "1", like the id the web UI sends.  Before, %monitors was keyed
 # by the numeric id from the database, so "01|on" looked up "01", missed, and
 # the message was dropped with "Can't find monitor '01'".
 #

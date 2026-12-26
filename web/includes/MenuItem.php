@@ -26,7 +26,6 @@ class MenuItem extends ZM_Object {
     'Events'           => 'event',
     'Options'          => 'settings',
     'Log'              => 'notification_important',
-    'Devices'          => 'devices_other',
     'IntelGpu'         => 'memory',
     'Groups'           => 'group',
     'Filters'          => 'filter_alt',

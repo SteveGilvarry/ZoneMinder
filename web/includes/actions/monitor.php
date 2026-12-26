@@ -36,10 +36,6 @@ if ($action == 'save') {
     // The monitor being edited is mid. newMonitor[Id] is only for picking the
     // id of a new monitor; here it would save this form over another monitor.
     unset($_REQUEST['newMonitor']['Id']);
-    if (ZM_OPT_X10) {
-      $x10Monitor = dbFetchOne('SELECT * FROM TriggersX10 WHERE MonitorId=?', NULL, array($mid));
-      if (!$x10Monitor) $x10Monitor = array();
-    }
   } else {
     if (!canCreate('Monitors')) {
       ZM\Warning('Monitor actions require Monitors Create Permissions');
@@ -48,9 +44,6 @@ if ($action == 'save') {
     if ($user->unviewableMonitorIds()) {
       ZM\Warning('You are restricted to certain monitors so cannot add a new one.');
       return;
-    }
-    if (ZM_OPT_X10) {
-      $x10Monitor = array();
     }
     if (!empty($_REQUEST['newMonitor']['Id'])) { 
       // Reuse existing but deleted monitor
@@ -466,29 +459,6 @@ if ($action == 'save') {
     ZM\Error("We should have a mid by now.  Something went wrong.");
     return;
   }
-
-  if ( ZM_OPT_X10 ) {
-    $x10Changes = getFormChanges($x10Monitor, $_REQUEST['newX10Monitor']);
-
-    if ( count($x10Changes) ) {
-      if ( $x10Monitor && isset($_REQUEST['newX10Monitor']) ) {
-        if ( !dbQuery('UPDATE TriggersX10 SET '.implode(', ', $x10Changes).' WHERE MonitorId=?', array($mid)) ) {
-          $error_message .= 'Error saving X10 settings: '.dbLastError().'<br/>';
-        }
-      } else if ( !$user->unviewableMonitorIds() ) {
-        if ( !$x10Monitor ) {
-          if ( !dbQuery('INSERT INTO TriggersX10 SET MonitorId = ?, '.implode(', ', $x10Changes), array($mid)) ) {
-            $error_message .= 'Error saving X10 settings: '.dbLastError().'<br/>';
-          }
-        } else {
-          if ( !dbQuery('DELETE FROM TriggersX10 WHERE MonitorId = ?', array($mid)) ) {
-            $error_message .= 'Error saving X10 settings: '.dbLastError().'<br/>';
-          }
-        }
-      }
-      $restart = true;
-    } # end if has x10Changes
-  } # end if ZM_OPT_X10
 
   if ( isset($_REQUEST['newAction']) and is_array($_REQUEST['newAction']) ) {
     require_once('includes/MonitorAction.php');

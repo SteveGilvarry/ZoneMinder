@@ -57,8 +57,7 @@ MANPAGES1 = \
     dbuild/scripts/zmtrack.pl.1     \
     dbuild/scripts/zmtrigger.pl.1   \
     dbuild/scripts/zmvideo.pl.1     \
-    dbuild/scripts/zmwatch.pl.1     \
-    dbuild/scripts/zmx10.pl.1
+    dbuild/scripts/zmwatch.pl.1
 
 $(MANPAGES1):
 	# generate man page(s):

@@ -60,7 +60,6 @@ $statusData = array(
       'Recording' => true,
       'Enabled' => true,
       'LinkedMonitors' => true,
-      'Triggers' => true,
       'Device' => true,
       'Channel' => true,
       'Format' => true,

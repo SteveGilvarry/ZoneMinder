@@ -315,10 +315,6 @@ if (canEdit('System')) {
                         <th scope="row"><?php echo translate('System') ?></th>
                         <td><?php echo htmlSelect('user[System]', $nve, $User->System(), ['class'=>'form-control form-control-sm']) ?></td>
                       </tr>
-                      <tr>
-                        <th scope="row"><?php echo translate('Devices') ?></th>
-                        <td><?php echo htmlSelect('user[Devices]', $nve, $User->Devices(), ['class'=>'form-control form-control-sm']) ?></td>
-                      </tr>
                     </tbody>
                   </table>
                 </div>

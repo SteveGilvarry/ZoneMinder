@@ -27,7 +27,7 @@ MYSQLDUMP=/usr/bin/mysqldump
 BACKUP_PATH=/var/lib/zm
 BACKUP_FILE=zm_backup.sql
 DUMPOPTS="--user=$ZM_DB_USER --password=$ZM_DB_PASS --opt"
-TABLES="Config Filters Groups Monitors States TriggersX10 Users Zones"
+TABLES="Config Filters Groups Monitors States Users Zones"
 OUTFILE="$BACKUP_PATH/$BACKUP_FILE"
 
 echo "--

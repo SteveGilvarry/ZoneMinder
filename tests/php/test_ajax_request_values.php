@@ -1,6 +1,5 @@
 <?php
-// web/ajax/console.php read $_REQUEST['action'] without a check, web/ajax/device.php
-// passed $_REQUEST['key'] to setDeviceStatusX10() unchecked, and web/ajax/stream.php
+// web/ajax/console.php read $_REQUEST['action'] without a check, and web/ajax/stream.php
 // packed x, y and scale without checking they were numeric. Each is exercised here.
 //
 // Run as: php tests/php/test_ajax_request_values.php [repo_root]
@@ -41,10 +40,6 @@ namespace {
   function canEdit($area) { return true; }
   function validStr($v) { return is_null($v) ? '' : strip_tags($v); }
   function validHtmlStr($v) { return htmlspecialchars($v); }
-  function setDeviceStatusX10($key, $status) {
-    $GLOBALS['x10_calls']++;
-    return $GLOBALS['x10_status'];
-  }
   function dbQuery($sql, $params = array()) {}
   function ajaxResponse($data = array()) { throw new StopRequest('ok'); }
   function ajaxError($m, $status = 0, $reason = '') { throw new StopRequest($m); }
@@ -62,33 +57,6 @@ namespace {
   check('console.php with no action reaches the final ajaxError',
     !is_null($msg) && strpos($msg, 'Unrecognised action') === 0, true);
   check('console.php with no action raises no PHP warning', count($php_warnings), 0);
-
-  // ---- web/ajax/device.php: command without a key ----
-
-  $GLOBALS['x10_status'] = 'on';
-  $GLOBALS['x10_calls'] = 0;
-  $_REQUEST = array('action' => 'device', 'command' => 'On');
-  $msg = null;
-  try {
-    include $root.'/web/ajax/device.php';
-  } catch (StopRequest $e) {
-    $msg = $e->getMessage();
-  }
-  check("device.php with command and no key gives 'No device key supplied'", $msg, 'No device key supplied');
-  check('device.php with no key never calls setDeviceStatusX10', $GLOBALS['x10_calls'], 0);
-
-  // ---- web/ajax/device.php: command with a key still works ----
-
-  $GLOBALS['x10_calls'] = 0;
-  $_REQUEST = array('action' => 'device', 'command' => 'On', 'key' => 'A1');
-  $msg = null;
-  try {
-    include $root.'/web/ajax/device.php';
-  } catch (StopRequest $e) {
-    $msg = $e->getMessage();
-  }
-  check("device.php with key 'A1' calls setDeviceStatusX10", $GLOBALS['x10_calls'], 1);
-  check("device.php with key 'A1' reaches ajaxResponse", $msg, 'ok');
 
   // ---- web/ajax/stream.php: CMD_ZOOMIN validation ----
 

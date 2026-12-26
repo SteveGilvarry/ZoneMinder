@@ -71,7 +71,6 @@ $serial = $primary_key = 'Id';
   RTSP_User
   Janus_RTSP_Session_Timeout
   LinkedMonitors
-  Triggers
   EventStartCommand
   EventEndCommand
   ONVIF_URL
@@ -198,7 +197,6 @@ $fields{model} = undef;
     RTSP_User => undef,
     Janus_RTSP_Session_Timeout => 0,
     LinkedMonitors => undef,
-    Triggers => '',
     EventStartCommand => '',
     EventEndCommand => '',
     ONVIF_URL => q`''`,

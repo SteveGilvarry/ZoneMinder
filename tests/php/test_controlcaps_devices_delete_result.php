@@ -1,6 +1,6 @@
 <?php
 /*
- * The device and control capability delete actions must honour the result of
+ * The control capability delete action must honour the result of
  * dbQuery(): a failed statement must append an 'Error deleting ...' message
  * (with the database error escaped) and must NOT set $refreshParent; on
  * success they refresh as before.
@@ -52,7 +52,6 @@ function run_action($file, $action, $request, $db_mode) {
 }
 
 $cases = array(
-  array('devices.php',     'markDids', array(3, 4)),
   array('controlcaps.php', 'markCids', array(3, 4)),
 );
 foreach ($cases as $case) {

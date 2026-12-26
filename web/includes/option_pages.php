@@ -32,7 +32,7 @@ const SIMPLE_OPTION_PAGES = [
 ];
 
 // ZoneMinder reads the options on these tabs when it starts
-const OPTION_RESTART_TABS = ['system', 'config', 'logging', 'network', 'mail', 'upload', 'images', 'MQTT', 'telemetry', 'x10'];
+const OPTION_RESTART_TABS = ['system', 'config', 'logging', 'network', 'mail', 'upload', 'images', 'MQTT', 'telemetry'];
 // except these, which only the web pages read
 const OPTIONS_WITHOUT_RESTART = ['ZM_OPT_USE_API', 'ZM_TIMEZONE'];
 

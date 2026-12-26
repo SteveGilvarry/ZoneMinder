@@ -172,19 +172,6 @@ CREATE TABLE `Controls` (
 ) ENGINE=@ZM_MYSQL_ENGINE@;
 
 --
--- Table structure for table `Devices`
---
-
-DROP TABLE IF EXISTS `Devices`;
-CREATE TABLE `Devices` (
-  `Id` int(10) unsigned NOT NULL auto_increment,
-  `Name` tinytext NOT NULL,
-  `Type` enum('X10') NOT NULL default 'X10',
-  `KeyString` varchar(32) NOT NULL default '',
-  PRIMARY KEY (`Id`)
-) ENGINE=@ZM_MYSQL_ENGINE@;
-
---
 -- Table structure for table `EncoderTemplates`
 --
 
@@ -681,7 +668,6 @@ CREATE TABLE `Monitors` (
   `RTSP_User` INT(10),
   `Janus_RTSP_Session_Timeout` INT(10) NOT NULL DEFAULT '0',
   `LinkedMonitors` varchar(255),
-  `Triggers` set('X10') NOT NULL default '',
   `EventStartCommand` VARCHAR(255) NOT NULL DEFAULT '',
   `EventEndCommand` VARCHAR(255) NOT NULL DEFAULT '',
   `ONVIF_URL` VARCHAR(255) NOT NULL DEFAULT '',
@@ -978,19 +964,6 @@ CREATE TABLE `Stats` (
   `Score` smallint(5) unsigned NOT NULL default '0',
   PRIMARY KEY (`Id`),
   KEY `EventId_ZoneId` (`EventId`, `ZoneId`)
-) ENGINE=@ZM_MYSQL_ENGINE@;
-
---
--- Table structure for table `TriggersX10`
---
-
-DROP TABLE IF EXISTS `TriggersX10`;
-CREATE TABLE `TriggersX10` (
-  `MonitorId` int(10) unsigned NOT NULL default '0',
-  `Activation` varchar(32) default NULL,
-  `AlarmInput` varchar(32) default NULL,
-  `AlarmOutput` varchar(32) default NULL,
-  PRIMARY KEY (`MonitorId`)
 ) ENGINE=@ZM_MYSQL_ENGINE@;
 
 --
@@ -1467,7 +1440,6 @@ INSERT INTO `Menu_Items` (`MenuKey`, `Enabled`, `SortOrder`) VALUES
   ('Events', 1, 40),
   ('Options', 1, 50),
   ('Log', 1, 60),
-  ('Devices', 1, 70),
   ('IntelGpu', 1, 80),
   ('Groups', 1, 90),
   ('Filters', 1, 100),

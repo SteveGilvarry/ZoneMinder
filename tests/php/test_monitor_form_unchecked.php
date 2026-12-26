@@ -41,7 +41,6 @@ $filled = monitorFillUncheckedFields($posted);
 check('unticked Exif becomes 0', $filled['Exif'], 0);
 check('ticked Restream is kept', $filled['Restream'], '1');
 check('unticked Go2RTCEnabled becomes 0', $filled['Go2RTCEnabled'], 0);
-check('no trigger ticked becomes an empty list', $filled['Triggers'], array());
 check('no group selected becomes an empty list', $filled['GroupIds'], array());
 check('no linked monitors becomes an empty list', $filled['LinkedMonitors'], array());
 check('a plain field is left alone', $filled['Name'], 'Front');

@@ -95,7 +95,6 @@ my @daemons = (
     'zmfilter.pl',
     'zmaudit.pl',
     'zmtrigger.pl',
-    'zmx10.pl',
     'zmwatch.pl',
     'zmupdate.pl',
     'zmstats.pl',

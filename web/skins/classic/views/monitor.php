@@ -55,11 +55,7 @@ $thisNewMonitor = false;
 if (!empty($_REQUEST['mid'])) {
   $mid = validInt($_REQUEST['mid']);
   $monitor = new ZM\Monitor($mid);
-  if ($monitor->Id()) {
-    if (ZM_OPT_X10) {
-      $x10Monitor = dbFetchOne('SELECT * FROM TriggersX10 WHERE MonitorId = ?', NULL, array($mid));
-    }
-  } else {
+  if (!$monitor->Id()) {
     $monitor->Name(translate('Monitor').'-'.$mid);
     $monitor->WebColour(random_colour());
   }
@@ -80,8 +76,6 @@ if (!$monitor) {
 if (isset($_REQUEST['dupId'])) {
   $monitor = new ZM\Monitor(validCardinal($_REQUEST['dupId']));
   $monitor->GroupIds(); // have to load before we change the Id
-  if (ZM_OPT_X10)
-    $x10Monitor = dbFetchOne('SELECT * FROM TriggersX10 WHERE MonitorId = ?', NULL, array($_REQUEST['dupId']));
   $clonedName = $monitor->Name();
   // Monitors.Name is varchar(64)
   $monitor->Name(mb_substr('Clone of '.$monitor->Name(), 0, 64));
@@ -95,14 +89,6 @@ if (isset($_REQUEST['dupId'])) {
   // claim the source's name or the server and its authenticator cannot tell the
   // two apart, so start from the same empty name a new monitor has.
   $monitor->RTSPStreamName('');
-}
-
-if (ZM_OPT_X10 && empty($x10Monitor)) {
-  $x10Monitor = array(
-      'Activation' => '',
-      'AlarmInput' => '',
-      'AlarmOutput' => '',
-      );
 }
 
 function fourcc($a, $b, $c, $d) {
@@ -119,13 +105,6 @@ if (isset($_REQUEST['newMonitor'])) {
   # value. A link carrying a few newMonitor values is not a full form.
   $monitor->set(($_SERVER['REQUEST_METHOD'] == 'POST') ?
     monitorFillUncheckedFields($_REQUEST['newMonitor']) : $_REQUEST['newMonitor']);
-
-  if (ZM_OPT_X10)
-    $newX10Monitor = (isset($_REQUEST['newX10Monitor']) and is_array($_REQUEST['newX10Monitor'])) ?
-      $_REQUEST['newX10Monitor'] + $x10Monitor : $x10Monitor;
-} else {
-  if (ZM_OPT_X10)
-    $newX10Monitor = $x10Monitor;
 }
 
 # What if it has less zeros?  This is not robust code.
@@ -455,8 +434,6 @@ if ( $monitor->Type() != 'WebSite' ) {
   $tabs['buffers'] = translate('Buffers');
   if ( ZM_OPT_CONTROL && canView('Control') )
     $tabs['control'] = translate('Control');
-  if ( ZM_OPT_X10 )
-    $tabs['x10'] = translate('X10');
   // Actions target other monitors, so this is offered regardless of whether
   // this monitor is itself controllable.
   $tabs['actions'] = translate('Actions');
@@ -691,26 +668,6 @@ switch ($name) {
 <?php 
       }
 ?>
-              <li class="Triggers"><label><?php echo translate('Triggers') ?></label>
-<?php
-      $optTriggers = getSetValues('Monitors', 'Triggers');
-      $breakCount = (int)(ceil(count($optTriggers)));
-      $breakCount = min(3, $breakCount);
-      $optCount = 0;
-      foreach ( $optTriggers as $optTrigger ) {
-        if ( $optTrigger == 'X10' and !ZM_OPT_X10 )
-          continue;
-        if ( $optCount && ($optCount%$breakCount == 0) )
-          echo '</br>';
-        echo '<input type="checkbox" name="newMonitor[Triggers][]" value="'.$optTrigger.'"'.
-          (( ('' !== $monitor->Triggers()) && in_array($optTrigger, explode(',', $monitor->Triggers())) ) ? ' checked="checked"' : ''). '/> '. $optTrigger;
-        $optCount ++;
-      } # end foreach trigger option
-      if ( !$optCount ) {
-        echo '<em>'.translate('NoneAvailable').'</em>';
-      }
-?>
-            </li>
 <?php
       break;
     }
@@ -1774,24 +1731,6 @@ echo htmlSelect('newMonitor[ReturnLocation]', $return_options, $monitor->ReturnL
             <li>
               <label><?php echo translate('ReturnDelay') ?></label>
               <input type="number" name="newMonitor[ReturnDelay]" max="65535" value="<?php echo validHtmlStr($monitor->ReturnDelay()) ?>" min="0" step="any"/>
-            </li>
-<?php
-      break;
-    }
-  case 'x10' :
-    {
-?>
-            <li>
-              <label><?php echo translate('X10ActivationString') ?></label>
-              <input type="text" name="newX10Monitor[Activation]" value="<?php echo validHtmlStr($newX10Monitor['Activation']) ?>" size="20"/>
-            </li>
-            <li>  
-              <label><?php echo translate('X10InputAlarmString') ?></label>
-              <input type="text" name="newX10Monitor[AlarmInput]" value="<?php echo validHtmlStr($newX10Monitor['AlarmInput']) ?>" size="20"/>
-            </li>
-            <li>
-              <label><?php echo translate('X10OutputAlarmString') ?></label>
-              <input type="text" name="newX10Monitor[AlarmOutput]" value="<?php echo validHtmlStr($newX10Monitor['AlarmOutput']) ?>" size="20"/>
             </li>
 <?php
       break;

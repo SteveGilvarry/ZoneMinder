@@ -214,7 +214,6 @@ function getViewMenuKeyMap() {
     'events'             => 'Events',
     'options'            => 'Options',
     'log'                => 'Log',
-    'devices'            => 'Devices',
     'intelgpu'           => 'IntelGpu',
     'quadra'             => 'Quadra',
     'groups'             => 'Groups',
@@ -345,7 +344,6 @@ function getMenuItemFunctions() {
     'Events'           => 'getEventsHTML',
     'Options'          => 'getOptionsHTML',
     'Log'              => 'getLogHTML',
-    'Devices'          => 'getDevicesHTML',
     'IntelGpu'         => 'getIntelGpuHTML',
     'Groups'           => 'getGroupsHTML',
     'Filters'          => 'getFilterHTML',
@@ -1201,11 +1199,6 @@ function getOptionsHTML($forLeftBar = false, $customLabel = null) {
     'network',
     'mail',
     'upload',
-  ]);
-  if (defined('ZM_OPT_X10') and ZM_OPT_X10) {
-    $categoryDisplayOrder[] = 'x10';
-  }
-  $categoryDisplayOrder = array_merge($categoryDisplayOrder, [
     'highband',
     'medband',
     'lowband',
@@ -1335,32 +1328,6 @@ function getLogIconHTML() {
       $result .= '<li id="getLogIconHTML" class="nav-item">'.
         makeLink('?view=log', '<span class="mx-1 ' .$class. '"><i class="material-icons md-18">report</i>'.translate('Log').'</span>').
         '</li>'.PHP_EOL;
-    }
-  }
-
-  return $result;
-}
-
-// Returns the html representing the X10 Devices menu item
-function getDevicesHTML($forLeftBar = false, $customLabel = null) {
-  $result = '';
-  $label = $customLabel !== null ? $customLabel : 'Devices';
-  $skipTranslate = $customLabel !== null;
-
-  if ( ZM_OPT_X10 && canView('Devices') ) {
-    if ($forLeftBar) {
-      $result .= buildMenuItem(
-        $viewItemName = 'devices',
-        $id = 'getDevicesHTML',
-        $itemName = $label,
-        $href = '?view=devices',
-        $icon = 'devices_other',
-        $classNameForTag_A = '',
-        $subMenu = '',
-        $skipTranslate
-      );
-    } else {
-      $result .= '<li id="getDevicesHTML" class="nav-item"><a class="nav-link" href="?view=devices">'.getNavbarIcon().htmlspecialchars($skipTranslate ? $label : translate($label)).'</a></li>'.PHP_EOL;
     }
   }
 
