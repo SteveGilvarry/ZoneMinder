@@ -223,6 +223,8 @@ bool SecondaryStream::Open() {
     url = UrlWithCredentials(url, config_.user, config_.pass);
   SetRtspTransport(&opts, url, config_.method);
   av_dict_set(&opts, "protocol_whitelist", config_.protocol_whitelist.c_str(), 0);
+  if (!config_.tls_verify.empty())
+    av_dict_set(&opts, "tls_verify", config_.tls_verify.c_str(), 0);
 
   format_context_ = avformat_alloc_context();
   if (!format_context_) {

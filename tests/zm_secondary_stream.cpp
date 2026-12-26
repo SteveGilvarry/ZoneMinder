@@ -146,6 +146,7 @@ class RelayMonitor : public Monitor {
     type = FFMPEG;
   }
   void SetSecondPath(const std::string &path) { second_path = path; }
+  void SetOptions(const std::string &value) { options = value; }
   const SecondaryStream *Relay() const { return secondary_stream.get(); }
 };
 
@@ -486,6 +487,12 @@ TEST_CASE("Monitor restarts the secondary relay when a reload changes SecondPath
     REQUIRE(monitor.Relay());
     REQUIRE(monitor.Relay()->GetConfig().path == "rtsp://127.0.0.1:1/second");
     REQUIRE(std::filesystem::exists(sock));
+
+    // The camera signs its own certificate, which the main stream accepts
+    monitor.SetOptions("timeout=5,tls_verify=0");
+    monitor.StartSecondaryStream();
+    REQUIRE(monitor.Relay());
+    REQUIRE(monitor.Relay()->GetConfig().tls_verify == "0");
 
     monitor.SetSecondPath("");
     monitor.StartSecondaryStream();

@@ -5297,6 +5297,12 @@ void Monitor::StartSecondaryStream() {
   config.pass = pass;
   if (!method.empty())
     config.method = method;
+  // The other options are for the main stream
+  AVDictionary *stream_options = nullptr;
+  av_dict_parse_string(&stream_options, options.c_str(), "=", kOptionSeparators, 0);
+  if (const AVDictionaryEntry *entry = av_dict_get(stream_options, "tls_verify", nullptr, 0))
+    config.tls_verify = entry->value;
+  av_dict_free(&stream_options);
 
   const bool feeds_analysis = AnalysesSecondaryStream(type, analysis_source, second_path);
   if (analysis_source == ANALYSIS_SECONDARY and !feeds_analysis) {
@@ -5312,7 +5318,8 @@ void Monitor::StartSecondaryStream() {
   if (secondary_stream) {
     const SecondaryStream::Config &running = secondary_stream->GetConfig();
     const bool same_stream = type == FFMPEG and running.path == config.path and running.user == config.user
-                             and running.pass == config.pass and running.method == config.method;
+                             and running.pass == config.pass and running.method == config.method
+                             and running.tls_verify == config.tls_verify;
     if (same_stream and (!feeds_analysis or secondary_stream->HasSink()))
       return;
     // A reload changed what the relay opens, took it away, or set Analysis

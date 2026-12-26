@@ -68,6 +68,9 @@ class SecondaryStream {
     std::string user;            // the monitor's, used when path has none
     std::string pass;
     std::string method = "rtpRtsp";  // the monitor's Method, for RTSP transport
+    // tls_verify from the monitor's Options, "" to leave it to FFmpeg. Cameras
+    // sign their own certificates, which FFmpeg refuses since version 9.
+    std::string tls_verify;
     // Protocols FFmpeg may use. SecondPath is set by whoever can edit the
     // monitor, so this keeps zmc from opening file:, pipe: and the like.
     std::string protocol_whitelist = "rtsp,rtsps,rtp,srtp,udp,tcp,tls,http,https,httpproxy,crypto";
