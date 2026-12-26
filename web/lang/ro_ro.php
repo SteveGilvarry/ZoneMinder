@@ -140,8 +140,6 @@ $SLANG = array(
     'BadWebColour'         => 'Web colour must be a valid web colour string',
     'BadWebSitePath'       => 'Please enter a complete website url, including the http:// or https:// prefix.', // Added - 2018-08-30
     'BadWidth'             => 'Width must be set to a valid value',
-    'Bandwidth'            => 'La&#355;ime de band&#259;',
-    'BandwidthHead'         => 'Bandwidth',	// This is the end of the bandwidth status on the top of the console, different in many language due to phrasing
     'BlobPx'               => 'Blob Px',
     'BlobSizes'            => 'Blob Sizes',
     'Blobs'                => 'Blobs',
@@ -362,8 +360,6 @@ $SLANG = array(
     'HasTurboTilt'         => '&#206;nclinare turbo',
     'HasWhiteSpeed'        => 'Vitez&#259; balans alb',
     'HasZoomSpeed'         => 'Vitez&#259; zoom',
-    'High'                 => 'Mare',
-    'Highband'               => 'B/W&nbsp;mare',
     'Home'                 => 'Home',
     'Hostname'             => 'Hostname',               // Added - 2018-08-30
     'Hour'                 => 'Ora',
@@ -378,7 +374,6 @@ $SLANG = array(
     'Include'              => 'Includ',
     'Inverted'             => 'Invers&#259;',
     'Iris'                 => 'Iris',
-    'KeyString'            => 'Key String',
     'Label'                => 'Label',
     'Language'             => 'Limb&#259;',
     'Last'                 => 'Ultim',
@@ -399,14 +394,11 @@ $SLANG = array(
     'Login'                => 'Login',
     'Logout'               => 'Ie&#351;ire',
     'Logs'                 => 'Logs',                   // Added - 2011-06-17
-    'Low'                  => 'Redusa',
-    'Lowband'                => 'B/W&nbsp;redus',
     'Main'                 => 'Main',
     'Man'                  => 'Man',
     'Manual'               => 'Manual',
     'Mark'                 => 'Select',
     'Max'                  => 'Max',
-    'MaxBandwidth'         => 'Max Bandwidth',
     'MaxBrScore'           => 'Cota<br/>max',
     'MaxFocusRange'        => 'Raza focalizare max',
     'MaxFocusSpeed'        => 'Vitez&#259; focalizare max',
@@ -431,7 +423,6 @@ $SLANG = array(
     'MaxZoomStep'          => 'Pas zoom max',
     'MaximumFPS'           => 'FPS max',
     'Medium'               => 'Medie',
-    'Medband'             => 'B/W&nbsp;mediu',
     'Message'              => 'Message',                // Added - 2011-06-16
     'MinAlarmAreaLtMax'    => 'Minimum alarm area should be less than maximum',
     'MinAlarmAreaUnset'    => 'You must specify the minimum alarm pixel count',
@@ -509,7 +500,6 @@ $SLANG = array(
     'NoSavedFilters'       => 'LipsaFiltruSalvat',
     'NoStatisticsRecorded' => 'Nu exista statistici pentru acest eveniment/cadru.',
     'None'                 => 'Nimic',
-    'NoneAvailable'        => 'Indisponibil',
     'Normal'               => 'Normal',
     'Notes'                => 'Notes',
     'NumPresets'           => 'Num Presets',
@@ -532,7 +522,6 @@ $SLANG = array(
     'OpNotMatches'         => 'nu se potriveste',
     'Open'                 => 'Deschide',
     'OptionHelp'           => 'OptionHelp',
-    'OptionRestartWarning' => 'Aceste schimbari nu se aplica in timpul rularii.\n Dupa ce ati terminat setarile va rugam reporniti ZoneMinder.',
     'OptionalEncoderParam' => 'Optional Encoder Parameters', // Added - 2018-08-30
     'Options'              => 'Op&#355;iuni',
     'OrEnterNewName'       => 'sau denumire nou&#259;',
@@ -562,7 +551,6 @@ $SLANG = array(
     'Point'                => 'Point',
     'PostEventImageBuffer' => 'Zona tampon post eveniment',
     'PreEventImageBuffer'  => 'Zona tampon pre eveniment',
-    'PreserveAspect'       => 'Preserve Aspect Ratio',
     'PreviewRate'          => 'Viteză previzualizare',
     'Preset'               => 'Presetare',
     'Presets'              => 'Preset&#259;ri',
@@ -623,7 +611,6 @@ $SLANG = array(
     'SelectMonitors'       => 'Select Monitors',
     'SelfIntersecting'     => 'Polygon edges must not intersect',
     'Set'                  => 'Set',
-    'SetNewBandwidth'      => 'Setare la&#355;ime de band&#259; nou&#259;',
     'SetPreset'            => 'Set Preset',
     'Settings'             => 'Set&#259;ri',
     'ShowFilterWindow'     => 'Fereastra filtre',
@@ -693,7 +680,6 @@ $SLANG = array(
     'TotalBrScore'         => 'Cota<br/>total',
     'TrackDelay'           => 'Track Delay',
     'TrackMotion'          => 'Track Motion',
-    'Triggers'             => 'Declan&#351;ator',
     'TurboPanSpeed'        => 'Vitez&#259; rotire turbo',
     'TurboTiltSpeed'       => 'Vitez&#259; &#238;nclinare turbo',
     'Type'                 => 'Tip',
@@ -747,10 +733,6 @@ $SLANG = array(
     'WhiteBalance'         => 'Balans alb',
     'Wide'                 => 'Wide',
     'X'                    => 'X',
-    'X10'                  => 'X10',
-    'X10ActivationString'  => 'String activare X10',
-    'X10InputAlarmString'  => 'X10 Input Alarm String',
-    'X10OutputAlarmString' => 'X10 Output Alarm String',
     'Y'                    => 'Y',
     'Yes'                  => 'Da',
     'YouNoPerms'           => 'Nu aveti permisiunile necesare pentru accesarea acestei resurse.',
@@ -925,14 +907,6 @@ $OLANG = array(
     'NO_MAX_FPS_ON_ALARM' => array(
         'Prompt' => "Ignor&#259; valoarea FPS Maxim &#238;n cazul unei alarme",
         'Help' => "C&#226;nd configura&#355;i monitoarele pute&#355;i specifica o valoare maxim&#259; pentru rata de capturare, exprimat&#259; &#238;n cadre pe secund&#259;. Aceasta poate fi folosit&#259; pentru a limita capacit&#259;&#355;ile video, de la&#355;ime de band&#259; sau pentru a reduce supra&#238;nc&#259;rcarea procesorului. Aceast&#259; op&#355;iune 'v-a comunica' ZoneMinder-ului s&#259; ignore aceste limit&#259;ri la apari&#355;ia unei alarme &#351;i s&#259; &#238;ncerce captura c&#226;t mai rapid posibil."
-    ),
-    'OPT_ADAPTIVE_SKIP' => array(
-        'Prompt' => "Analiza eficient&#259; prin omitere de cadre",
-        'Help' => "&#206;n versiuni precedente ale ZoneMinder daemon-ul de analiz&#259; procesa ultimul cadru capturat pentru 'a &#355;ine pasul' cu daemon-ul de captur&#259;. Acest lucru are ca efect secundar lipsa unei buca&#355;i din secven&#355;a de alarm&#259; deoarece toate cadrele precedente alarmei trebuie scrise pe disc &#351;i &#238;n baza de date &#238;nainte de a trece la urm&#259;torul cadru, duc&#226;nd la &#238;nt&#226;rzieri &#238;ntre cadre. Set&#226;nd aceast&#259; op&#355;iune este activat un nou algoritm adaptiv &#238;n care daemon-ul de analiz&#259; &#238;ncearc&#259; procesarea c&#226;t mai multor cadre posibile omi&#355;&#226;nd cadre doar &#238;n cazul &#238;n care daemon-ul de captur&#259; amenin&#355;&#259; suprascrierea cadrelor procesate. Aceast&#259; omitere este variabil&#259; &#238;n func&#355;ie de spa&#355;iul liber &#351;i de memoria tampon. Activarea acestei op&#355;iuni v&#259; ofer&#259; acoperirea mai eficient&#259; a &#238;nceputului alarmelor. Aceast&#259; op&#355;iune poate avea efect de &#238;ncetinire a daemon-ului de analiz&#259; fa&#355;&#259; de daemon-ul de captur&#259; &#238;n timpul evenimentelor &#351;i pentru anumite frecven&#355;e rapide de captur&#259; este posibil ca acest algoritm s&#259; fie cople&#351;it neav&#226;nd timp s&#259; reac&#355;ioneze la construc&#355;ia rapid&#259; a cadrelor, a&#351;adar pot ap&#259;rea blocaje."
-    ),
-    'STRICT_VIDEO_CONFIG' => array(
-        'Prompt' => "Permite erorilor &#238;n set&#259;rile video s&#259; fie fatale",
-        'Help' => "Unele dispozitive video pot anun&#355;a erori c&#226;nd de fapt ac&#355;iunea a avut succes. Dezactiv&#226;nd aceast&#259; op&#355;iune va permite anun&#355;area de erori &#238;n continuare dar nu va opri daemon-ul de captur&#259;. Aceast&#259; op&#355;iune va avea ca efect ignorarea tuturor erorilor inclusiv cele autentice care poate cauza oprirea capturii video. Folosi&#355;i aceast&#259; op&#355;iune cu aten&#355;ie."
     ),
     'FORCED_ALARM_SCORE' => array(
         'Prompt' => "Valoarea pentru alarmele for&#355;ate",
@@ -1143,34 +1117,7 @@ $OLANG = array(
     ),
 // End of FTP tab
 
-// Beginning of X10 tab
-    'OPT_X10' => array(
-        'Prompt' => "Interac&#355;ioneaz&#259; cu dispozitive X10",
-        'Help' => "Dac&#259; ave&#355;i un dispozitiv X10 pute&#355;i seta ZoneMinder s&#259; reac&#355;ioneze la semnalele emise de dispozitivul X10 dac&#259; computerul dvs. are controller-ul necesar. Aceast&#259; op&#355;iune indic&#259; dac&#259; op&#355;iunile X10 vor fi disponibile sau nu. "
-    ),
-    'X10_DEVICE' => array(
-        'Prompt' => "Pe ce dispozitiv (software) este conectat dispozitivul X10",
-        'Help' => "Dac&#259; ave&#355;i un controller X10 conectat la computerul dvs. aceast&#259; op&#355;iune specific&#259; pe ce port este conectat, valoare implicit&#259; /dev/ttyS0 reprezint&#259; portul serial sau portul COM 1."
-    ),
-    'X10_HOUSE_CODE' => array(
-        'Prompt' => "Cod X10 folosit",
-        'Help' => "Dispozitivele X10 sunt grupate indentific&#226;ndu-le ca apar&#355;in&#226;nd unui anumit cod al casei. Aceast&#259; op&#355;iune trebuie s&#259; fie o singur&#259; liter&#259; &#238;ntre A si P."
-    ),
-    'X10_DB_RELOAD_INTERVAL' => array(
-        'Prompt' => "C&#226;t de des (&#238;n secunde) daemon-ul X10 actualizeaz&#259; monitoare din baza de date.",
-        'Help' => "Daemon-ul zmx10 verific&#259; periodic baza de date pentru a descoperi eventualele alarme. Aceast&#259; op&#355;iune determin&#259; c&#226;t de des se face verificarea."
-    ),
-// End of FTP tab
-
 // Beginning of Tools tab
-    'CAN_STREAM' => array(
-        'Prompt' => "&#206;nlocuie&#351;te detectarea automat&#259; a capacit&#259;&#355;ilor de streaming ale browser-ului",
-        'Help' => "Dac&#259; &#351;ti&#355;i c&#259; browser-ul dvs. suport&#259; streaming de imagini dar ZoneMinder nu detecteaz&#259; aceast&#259; op&#355;iune corect pute&#355;i seta aceast&#259; op&#355;iune pentru a v&#259; asigura c&#259; fluxurile sunt transmise cu sau f&#259;r&#259; folosirea Cambozola. Selec&#355;ia 'yes' v-a spune ZoneMinder-ului c&#259; broswer-ul dvs. suport&#259; streaming  nativ, 'no' &#238;nseamn&#259; c&#259; nu suport&#259; deci va fi folosit Cambozola iar 'auto' v-a l&#259;sa ZoneMinder s&#259; decid&#259;."
-    ),
-    'RAND_STREAM' => array(
-        'Prompt' => "Adaug&#259;re string aleator pentru a preveni tamponarea fluxurilor",
-        'Help' => "Unele browsere pot &#238;nregistra &#238;n memoria tampon fluxurile folosite de ZoneMinder. Pentru a preveni acest lucru se poate adaug&#259; un string aleator pentru a face fiecare invocare a fluxului aparent unic&#259;."
-    ),
     'OPT_MPEG' => array(
         'Prompt' => "Este instalat codor video mpeg (op&#355;ional)",
         'Help' => "ZoneMinder poate &#238;nregistra o serie de imagini &#238;n format MPEG. Aceast&#259; op&#355;iune v&#259; permite s&#259; specifica&#355;i dac&#259; ave&#355;i un codor mpeg instalat. Cele dou&#259; codoare suportate de ZoneMinder sunt mpeg_encode &#351;i ffmpeg, ultimul fiind cel mai rapid. Crearea de fi&#351;iere MPEG consum&#259; resursele procesorului &#351;i nu este necesar&#259; deoarece evenimentele pot fi vizualizare ca flux video."
@@ -1189,135 +1136,6 @@ $OLANG = array(
     ),
 
 // End of Tools tab
-
-// Beginning of High Banwidth tab
-    'WEB_H_REFRESH_MAIN' => array(
-        'Prompt' => "C&#226;t de des (&#238;n secunde) se va actualiza fereastra principal&#259;",
-        'Help' => "&#206;n fereastra principal&#259; sunt afi&#351;ate starea general&#259; &#351;i totalul evenimentelor pentru toate monitoarele. Aceast&#259; sarcin&#259; nu trebuie repetat&#259; frecvent; s-ar putea s&#259; afecteze performan&#355;a sistemului."
-    ),
-    'WEB_H_REFRESH_CYCLE' => array(
-        'Prompt' => "C&#226;t de des (&#238;n secunde) se vor schimba imaginile &#238;n ciclul de monitorizare.",
-        'Help' => "Ciclul de monitorizare este metoda de schimbare continu&#259; a imaginilor monitoarelor. Aceast&#259; op&#355;iune determin&#259; c&#226;t de des va fi actulizat cu o nou&#259; imagine."
-    ),
-    'WEB_H_REFRESH_IMAGE' => array(
-        'Prompt' => "C&#226;t de des (&#238;n secunde) sunt actulizate imaginile statice",
-        'Help' => "Imaginile 'live' ale unui monitor pot fi vizulizate &#238;n flux de imagini (video) sau imagini statice. Aceast&#259; op&#355;iune determin&#259; c&#226;t de des vor fi actualizate imaginile statice, nu are nici un efect dac&#259; este selectat&#259; metoda flux video (streaming)."
-    ),
-    'WEB_H_REFRESH_STATUS' => array(
-        'Prompt' => "C&#226;t de des va fi actualizat cadrul de stare",
-        'Help' => "Fereastra monitorului este alc&#259;tuit&#259; din mai multe cadre. Cadrul din mijloc con&#355;ine starea monitorului &#351;i trebuie actualizat&#259; destul de frecvent pentru a indica valori reale. Aceast&#259; op&#355;iune determin&#259; frecven&#355;a respectiv&#259;."
-    ),
-    'WEB_H_REFRESH_EVENTS' => array(
-        'Prompt' => "C&#226;t de des (&#238;n secunde) este actulizat&#259; lista evenimentelor din fereastra principal&#259;",
-        'Help' => "Fereastra monitorului este alc&#259;tuit&#259; din mai multe cadre. Cadrul inferior con&#355;ine o list&#259; a ultimelor evenimente pentru acces rapid. Aceast&#259; op&#355;iune determin&#259; c&#226;t de des este actulizat acest cadru."
-    ),
-    'WEB_H_DEFAULT_SCALE' => array(
-        'Prompt' => "Care este scara implicit&#259; ce se aplica vizualiz&#259;rii 'live' sau a evenimentelor (%)",
-        'Help' => "&#206;n mod normal ZoneMinder va afi&#351;a fluxurile 'live' sau evenimentele &#238;n marime nativ&#259;. Dac&#259; ave&#355;i monitoare de dimensiuni mari pute&#355;i reduce aceast&#259; m&#259;rime, iar pentru monitoare de dimensiuni mici pute&#355;i redimensiona &#238;n sens pozitiv aceast&#259; m&#259;rime. Prin intermediul acestei op&#355;iuni pute&#355;i specifica care va fi factorul implicit de scar&#259;. Este exprimat &#238;n procente deci 100 va fi dimensiune normal&#259;, 200 dimensiune dubl&#259; etc."
-    ),
-    'WEB_H_DEFAULT_RATE' => array(
-        'Prompt' => "Viteza de redare a evenimentelor (%)",
-        'Help' => "&#206;n mod normal ZoneMinder va afi&#351;a fluxurile video la viteza lor nativ&#259;. Dac&#259; ave&#355;i evenimente de lung&#259; durat&#259; este mai convenabil&#259; redarea lor la o rat&#259; mai mare. Aceast&#259; op&#355;iune v&#259; permite sa specifica&#355;i rata de redare. Este exprimat&#259; &#238;n procente deci 100 este rata normal&#259;, 200 este vitez&#259; dubl&#259;, etc."
-    ),
-    'WEB_H_VIDEO_BITRATE' => array(
-        'Prompt' => "Rata bi&#355;ilor (bit rate) la care este codat fluxul video",
-        'Help' => "La codarea secven&#355;elor video prin intermediul libr&#259;riei ffmpeg poate fi specificat&#259; o rat&#259; a bi&#355;ilor (bit rate) care corespunde, &#238;n linii mari, l&#259;&#355;imii de band&#259; disponibil&#259;. Aceast&#259; op&#355;iune corespunde calit&#259;&#355;ii secven&#355;ei video. O valoare mic&#259; v-a avea ca rezultat imagine incert&#259; iar o valoare mare v-a produce o imagine mai clar&#259;. Aceast&#259; op&#355;iune nu controleaz&#259; frecven&#355;a cadrelor, de&#351;i calitatea secven&#355;elor video este influen&#355;at&#259; at&#226;t de aceast&#259; op&#355;iune c&#226;t &#351;i de frecven&#355;a cadrelor la care este produs&#259; secven&#355;a video."
-    ),
-    'WEB_H_VIDEO_MAXFPS' => array(
-        'Prompt' => "Frecven&#355;a maxim&#259; a cadrelor pentru fluxurile video",
-        'Help' => "La folosirea fluxurilor video factorul principal de control este rata bi&#355;ilor care determin&#259; cantitatea de date care poate fi transmis&#259;. Totu&#351;i o rata mic&#259; la frecven&#355;&#259; mare a cadrelor nu va avea rezultate calitative. Aceast&#259; op&#355;iune v&#259; permite s&#259; limita&#355;i frecven&#355;a maxim&#259; a cadrelor pentru a asigura calitatea imaginii. Un avantaj adi&#355;ional este c&#259; &#238;nregistrarea la frecven&#355;e mari poate consuma multe resurse f&#259;r&#259; s&#259; ofere rezultate calitative satisf&#259;catoare, fa&#355;&#259; de &#238;nregistrarea unde se menajeaz&#259; resursele. Aceast&#259; op&#355;iune este implementat&#259; ca surplus dincolo de reduc&#355;ia binar&#259;. Deci dac&#259; ave&#355;i un dispozitiv care captureaz&#259; la 15fps &#351;i seta&#355;i aceast&#259; op&#355;iune la 10fps atunci secven&#355;a video nu este produs&#259; la 10fps, ci la 7,5fps (15/2) deoarece frecven&#355;a finala a cadrelor trebuie s&#259; fie frecven&#355;a ini&#355;iala &#238;mp&#259;r&#355;it&#259; la un num&#259;r putere a num&#259;rului 2."
-    ),
-    'WEB_H_IMAGE_SCALING' => array(
-        'Prompt' => "Scala miniaturilor &#238;n evenimente, bandwidth vs. cpu pentru rescalare",
-        'Help' =>"Valoare 1 v-a transmite la browser imaginea complet&#259; care va fi redimensionata &#238;n fereastr&#259;, valori mai mari vor mic&#351;ora imaginea &#238;nainte de a transmite o imagine miniatural&#259; la browser. Pentru la&#355;ime de band&#259; mare setare implicit&#259; 1 este de obicei cea mai rapid&#259; &#351;i nu produce imagini miniaturale externe."
-    ),
-// End of High Banwidth tab
-
-// Beginning of Medium Bandwidth tab
-    'WEB_M_REFRESH_MAIN' => array(
-        'Prompt' => "C&#226;t de des (&#238;n secunde) se va actualiza fereastra principal&#259;",
-        'Help' => "&#206;n fereastra principal&#259; sunt afi&#351;ate starea general&#259; &#351;i totalul evenimentelor pentru toate monitoarele. Aceast&#259; sarcin&#259; nu trebuie repetat&#259; frecvent; s-ar putea s&#259; afecteze performan&#355;a sistemului."
-    ),
-    'WEB_M_REFRESH_CYCLE' => array(
-        'Prompt' => "C&#226;t de des (&#238;n secunde) se vor schimba imaginile &#238;n ciclul de monitorizare.",
-        'Help' => "Ciclul de monitorizare este metoda de schimbare continu&#259; a imaginilor monitoarelor. Aceast&#259; op&#355;iune determin&#259; c&#226;t de des va fi actulizat cu o nou&#259; imagine."
-    ),
-    'WEB_M_REFRESH_IMAGE' => array(
-        'Prompt' => "C&#226;t de des (&#238;n secunde) sunt actulizate imaginile statice",
-        'Help' => "Imaginile 'live' ale unui monitor pot fi vizulizate &#238;n flux de imagini (video) sau imagini statice. Aceast&#259; op&#355;iune determin&#259; c&#226;t de des vor fi actualizate imaginile statice, nu are nici un efect dac&#259; este selectat&#259; metoda flux video (streaming)."
-    ),
-    'WEB_M_REFRESH_STATUS' => array(
-        'Prompt' => "C&#226;t de des va fi actualizat cadrul de stare",
-        'Help' => "Fereastra monitorului este alc&#259;tuit&#259; din mai multe cadre. Cadrul din mijloc con&#355;ine starea monitorului &#351;i trebuie actualizat&#259; destul de frecvent pentru a indica valori reale. Aceast&#259; op&#355;iune determin&#259; frecven&#355;a respectiv&#259;."
-    ),
-    'WEB_M_REFRESH_EVENTS' => array(
-        'Prompt' => "C&#226;t de des (&#238;n secunde) este actulizat&#259; lista evenimentelor din fereastra principal&#259;",
-        'Help' => "Fereastra monitorului este alc&#259;tuit&#259; din mai multe cadre. Cadrul inferior con&#355;ine o list&#259; a ultimelor evenimente pentru acces rapid. Aceast&#259; op&#355;iune determin&#259; c&#226;t de des este actulizat acest cadru."
-    ),
-    'WEB_M_DEFAULT_SCALE' => array(
-        'Prompt' => "Care este scara implicit&#259; ce se aplica vizualiz&#259;rii 'live' sau a evenimentelor (%)",
-        'Help' => "&#206;n mod normal ZoneMinder va afi&#351;a fluxurile 'live' sau evenimentele &#238;n marime nativ&#259;. Dac&#259; ave&#355;i monitoare de dimensiuni mari pute&#355;i reduce aceast&#259; m&#259;rime, iar pentru monitoare de dimensiuni mici pute&#355;i redimensiona &#238;n sens pozitiv aceast&#259; m&#259;rime. Prin intermediul acestei op&#355;iuni pute&#355;i specifica care va fi factorul implicit de scar&#259;. Este exprimat &#238;n procente deci 100 va fi dimensiune normal&#259;, 200 dimensiune dubl&#259; etc."
-    ),
-    'WEB_M_DEFAULT_RATE' => array(
-        'Prompt' => "Viteza de redare a evenimentelor (%)",
-        'Help' => "&#206;n mod normal ZoneMinder va afi&#351;a fluxurile video la viteza lor nativ&#259;. Dac&#259; ave&#355;i evenimente de lung&#259; durat&#259; este mai convenabil&#259; redarea lor la o rat&#259; mai mare. Aceast&#259; op&#355;iune v&#259; permite sa specifica&#355;i rata de redare. Este exprimat&#259; &#238;n procente deci 100 este rata normal&#259;, 200 este vitez&#259; dubl&#259;, etc."
-    ),
-    'WEB_M_VIDEO_BITRATE' => array(
-        'Prompt' => "Rata bi&#355;ilor (bit rate) la care este codat fluxul video",
-        'Help' => "La codarea secven&#355;elor video prin intermediul libr&#259;riei ffmpeg poate fi specificat&#259; o rat&#259; a bi&#355;ilor (bit rate) care corespunde, &#238;n linii mari, l&#259;&#355;imii de band&#259; disponibil&#259;. Aceast&#259; op&#355;iune corespunde calit&#259;&#355;ii secven&#355;ei video. O valoare mic&#259; v-a avea ca rezultat imagine incert&#259; iar o valoare mare v-a produce o imagine mai clar&#259;. Aceast&#259; op&#355;iune nu controleaz&#259; frecven&#355;a cadrelor, de&#351;i calitatea secven&#355;elor video este influen&#355;at&#259; at&#226;t de aceast&#259; op&#355;iune c&#226;t &#351;i de frecven&#355;a cadrelor la care este produs&#259; secven&#355;a video."
-    ),
-    'WEB_M_VIDEO_MAXFPS' => array(
-        'Prompt' => "Frecven&#355;a maxim&#259; a cadrelor pentru fluxurile video",
-        'Help' => "La folosirea fluxurilor video factorul principal de control este rata bi&#355;ilor care determin&#259; cantitatea de date care poate fi transmis&#259;. Totu&#351;i o rata mic&#259; la frecven&#355;&#259; mare a cadrelor nu va avea rezultate calitative. Aceast&#259; op&#355;iune v&#259; permite s&#259; limita&#355;i frecven&#355;a maxim&#259; a cadrelor pentru a asigura calitatea imaginii. Un avantaj adi&#355;ional este c&#259; &#238;nregistrarea la frecven&#355;e mari poate consuma multe resurse f&#259;r&#259; s&#259; ofere rezultate calitative satisf&#259;catoare, fa&#355;&#259; de &#238;nregistrarea unde se menajeaz&#259; resursele. Aceast&#259; op&#355;iune este implementat&#259; ca surplus dincolo de reduc&#355;ia binar&#259;. Deci dac&#259; ave&#355;i un dispozitiv care captureaz&#259; la 15fps &#351;i seta&#355;i aceast&#259; op&#355;iune la 10fps atunci secven&#355;a video nu este produs&#259; la 10fps, ci la 7,5fps (15/2) deoarece frecven&#355;a finala a cadrelor trebuie s&#259; fie frecven&#355;a ini&#355;iala &#238;mp&#259;r&#355;it&#259; la un num&#259;r putere a num&#259;rului 2."
-    ),
-    'WEB_M_IMAGE_SCALING' => array(
-        'Prompt' => "Scala miniaturilor &#238;n evenimente, bandwidth vs. cpu pentru rescalare",
-        'Help' => "Valoare 1 v-a transmite la browser imaginea complet&#259; care va fi redimensionata &#238;n fereastr&#259;, valori mai mari vor mic&#351;ora imaginea &#238;nainte de a transmite o imagine miniatural&#259; la browser. Pentru la&#355;ime de band&#259; medie setare implicit&#259; 4 este de obicei cea mai rapid&#259; dar e posibil ca &#351;i valoare 1 s&#259; fie acceptabil&#259;"
-    ),
-// End of Medium Bandwidth tab
-
-// Beginning of Low Bandwidth tab
-    'WEB_L_REFRESH_MAIN' => array(
-        'Prompt' => "C&#226;t de des (&#238;n secunde) se va actualiza fereastra principal&#259;",
-        'Help' => "&#206;n fereastra principal&#259; sunt afi&#351;ate starea general&#259; &#351;i totalul evenimentelor pentru toate monitoarele. Aceast&#259; sarcin&#259; nu trebuie repetat&#259; frecvent; s-ar putea s&#259; afecteze performan&#355;a sistemului."
-    ),
-    'WEB_L_REFRESH_CYCLE' => array(
-        'Prompt' => "C&#226;t de des (&#238;n secunde) se vor schimba imaginile &#238;n ciclul de monitorizare.",
-        'Help' => "Ciclul de monitorizare este metoda de schimbare continu&#259; a imaginilor monitoarelor. Aceast&#259; op&#355;iune determin&#259; c&#226;t de des va fi actulizat cu o nou&#259; imagine."
-    ),
-    'WEB_L_REFRESH_IMAGE' => array(
-        'Prompt' => "C&#226;t de des (&#238;n secunde) sunt actulizate imaginile statice",
-        'Help' => "Imaginile 'live' ale unui monitor pot fi vizulizate &#238;n flux de imagini (video) sau imagini statice. Aceast&#259; op&#355;iune determin&#259; c&#226;t de des vor fi actualizate imaginile statice, nu are nici un efect dac&#259; este selectat&#259; metoda flux video (streaming)."
-    ),
-    'WEB_L_REFRESH_STATUS' => array(
-        'Prompt' => "C&#226;t de des va fi actualizat cadrul de stare",
-        'Help' => "Fereastra monitorului este alc&#259;tuit&#259; din mai multe cadre. Cadrul din mijloc con&#355;ine starea monitorului &#351;i trebuie actualizat&#259; destul de frecvent pentru a indica valori reale. Aceast&#259; op&#355;iune determin&#259; frecven&#355;a respectiv&#259;."
-    ),
-    'WEB_L_REFRESH_EVENTS' => array(
-        'Prompt' => "C&#226;t de des (&#238;n secunde) este actulizat&#259; lista evenimentelor din fereastra principal&#259;",
-        'Help' => "Fereastra monitorului este alc&#259;tuit&#259; din mai multe cadre. Cadrul inferior con&#355;ine o list&#259; a ultimelor evenimente pentru acces rapid. Aceast&#259; op&#355;iune determin&#259; c&#226;t de des este actulizat acest cadru."
-    ),
-    'WEB_L_DEFAULT_SCALE' => array(
-        'Prompt' => "Care este scara implicit&#259; ce se aplica vizualiz&#259;rii 'live' sau a evenimentelor (%)",
-        'Help' => "&#206;n mod normal ZoneMinder va afi&#351;a fluxurile 'live' sau evenimentele &#238;n marime nativ&#259;. Dac&#259; ave&#355;i monitoare de dimensiuni mari pute&#355;i reduce aceast&#259; m&#259;rime, iar pentru monitoare de dimensiuni mici pute&#355;i redimensiona &#238;n sens pozitiv aceast&#259; m&#259;rime. Prin intermediul acestei op&#355;iuni pute&#355;i specifica care va fi factorul implicit de scar&#259;. Este exprimat &#238;n procente deci 100 va fi dimensiune normal&#259;, 200 dimensiune dubl&#259; etc."
-    ),
-    'WEB_L_DEFAULT_RATE' => array(
-        'Prompt' => "Viteza de redare a evenimentelor (%)",
-        'Help' => "&#206;n mod normal ZoneMinder va afi&#351;a fluxurile video la viteza lor nativ&#259;. Dac&#259; ave&#355;i evenimente de lung&#259; durat&#259; este mai convenabil&#259; redarea lor la o rat&#259; mai mare. Aceast&#259; op&#355;iune v&#259; permite sa specifica&#355;i rata de redare. Este exprimat&#259; &#238;n procente deci 100 este rata normal&#259;, 200 este vitez&#259; dubl&#259;, etc."
-    ),
-    'WEB_L_VIDEO_BITRATE' => array(
-        'Prompt' => "Rata bi&#355;ilor (bit rate) la care este codat fluxul video",
-        'Help' => "La codarea secven&#355;elor video prin intermediul libr&#259;riei ffmpeg poate fi specificat&#259; o rat&#259; a bi&#355;ilor (bit rate) care corespunde, &#238;n linii mari, l&#259;&#355;imii de band&#259; disponibil&#259;. Aceast&#259; op&#355;iune corespunde calit&#259;&#355;ii secven&#355;ei video. O valoare mic&#259; v-a avea ca rezultat imagine incert&#259; iar o valoare mare v-a produce o imagine mai clar&#259;. Aceast&#259; op&#355;iune nu controleaz&#259; frecven&#355;a cadrelor, de&#351;i calitatea secven&#355;elor video este influen&#355;at&#259; at&#226;t de aceast&#259; op&#355;iune c&#226;t &#351;i de frecven&#355;a cadrelor la care este produs&#259; secven&#355;a video."
-    ),
-    'WEB_L_VIDEO_MAXFPS' => array(
-        'Prompt' => "Frecven&#355;a maxim&#259; a cadrelor pentru fluxurile video",
-        'Help' => "La folosirea fluxurilor video factorul principal de control este rata bi&#355;ilor care determin&#259; cantitatea de date care poate fi transmis&#259;. Totu&#351;i o rata mic&#259; la frecven&#355;&#259; mare a cadrelor nu va avea rezultate calitative. Aceast&#259; op&#355;iune v&#259; permite s&#259; limita&#355;i frecven&#355;a maxim&#259; a cadrelor pentru a asigura calitatea imaginii. Un avantaj adi&#355;ional este c&#259; &#238;nregistrarea la frecven&#355;e mari poate consuma multe resurse f&#259;r&#259; s&#259; ofere rezultate calitative satisf&#259;catoare, fa&#355;&#259; de &#238;nregistrarea unde se menajeaz&#259; resursele. Aceast&#259; op&#355;iune este implementat&#259; ca surplus dincolo de reduc&#355;ia binar&#259;. Deci dac&#259; ave&#355;i un dispozitiv care captureaz&#259; la 15fps &#351;i seta&#355;i aceast&#259; op&#355;iune la 10fps atunci secven&#355;a video nu este produs&#259; la 10fps, ci la 7,5fps (15/2) deoarece frecven&#355;a finala a cadrelor trebuie s&#259; fie frecven&#355;a ini&#355;iala &#238;mp&#259;r&#355;it&#259; la un num&#259;r putere a num&#259;rului 2."
-    ),
-    'WEB_L_IMAGE_SCALING' => array(
-        'Prompt' => "Scala miniaturilor &#238;n evenimente, bandwidth vs. cpu pentru rescalare",
-        'Help' => "Valoare 1 v-a transmite la browser imaginea complet&#259; care va fi redimensionata &#238;n fereastr&#259;, valori mai mari vor mic&#351;ora imaginea &#238;nainte de a transmite o imagine miniatural&#259; la browser. Pentru la&#355;ime de band&#259; redus&#259; setare implicit&#259; 4 este de obicei cea mai rapid&#259;."
-    ),
-// End of Low Bandwidth tab
 
 // Beginning of Phone Bandwidth tab
     'WEB_P_REFRESH_MAIN' => array(
