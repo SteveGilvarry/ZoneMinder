@@ -7,7 +7,7 @@ use Test::More;
 # than in every script that loads the config.
 
 eval { require ZoneMinder::Config; 1 } or plan skip_all => "cannot load ZoneMinder::Config: $@";
-plan tests => 14;
+plan tests => 18;
 
 ok(!$INC{'ZoneMinder/ConfigData.pm'}, 'loading the config does not load ConfigData');
 
@@ -58,6 +58,28 @@ like($printed, qr/^2 more removed options were at their default\.$/m, 'but it is
 like($printed, qr/^Option ZM_GONE_SECRET was removed\. It had been changed, and its value is private\.$/m,
   'the value of a private option is not printed');
 ok($INC{'ZoneMinder/ConfigData.pm'}, 'and loads ConfigData');
+
+# Packages run zmupdate.pl -f before the migration that renames these
+{
+  my $before = $rows;
+  my $value = sub { $ZoneMinder::ConfigData::options_hash{$_[0]}->{value} };
+  $rows = [
+    { Name => 'ZM_WEB_H_VIEWING_TIMEOUT', Value => '900', DefaultValue => '0', Type => 'integer' },
+    { Name => 'ZM_WEB_H_AJAX_TIMEOUT', Value => '45000', DefaultValue => '10000', Type => 'integer' },
+    { Name => 'ZM_WEB_L_AJAX_TIMEOUT', Value => '60000', DefaultValue => '30000', Type => 'integer' },
+  ];
+  $printed = '';
+  ZoneMinder::Config::loadConfigFromDB();
+  is_deeply([ $value->('ZM_WEB_VIEWING_TIMEOUT'), $value->('ZM_WEB_AJAX_TIMEOUT') ], [ 900, 45000 ],
+    'an option with a new name keeps the value it had under the old one');
+  unlike($printed, qr/ZM_WEB_H_/, 'and is not listed as removed');
+  like($printed, qr/^Option ZM_WEB_L_AJAX_TIMEOUT was removed/m, 'the others are');
+  $rows = [ { Name => 'ZM_WEB_AJAX_TIMEOUT', Value => '7000' }, { Name => 'ZM_WEB_H_AJAX_TIMEOUT', Value => '45000' } ];
+  ZoneMinder::Config::loadConfigFromDB();
+  is($value->('ZM_WEB_AJAX_TIMEOUT'), 7000, 'a value under the new name wins');
+  $rows = $before;
+  ZoneMinder::Config::loadConfigFromDB();
+}
 is($ZoneMinder::ConfigData::options_hash{ZM_OPT_USE_AUTH}{value}, '0', 'an empty boolean is read as 0');
 is($ZoneMinder::ConfigData::options_hash{ZM_LANG_DEFAULT}{value}, 'de_de', 'a string is read as is');
 ok(defined $ZoneMinder::ConfigData::options[0]{id}, 'the options were initialised');

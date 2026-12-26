@@ -199,8 +199,19 @@ sub loadConfigFromDB {
     or croak( "Can't execute: ".$sth->errstr() );
   my $option_count = 0;
   my @removed;
-  while ( my $config = $sth->fetchrow_hashref() ) {
+  # The migration renames these rows, but packages can run zmupdate.pl -f before
+  # it, which would drop them.
+  my %renamed_options = (
+    ZM_WEB_H_VIEWING_TIMEOUT => 'ZM_WEB_VIEWING_TIMEOUT', # removed option
+    ZM_WEB_H_AJAX_TIMEOUT => 'ZM_WEB_AJAX_TIMEOUT', # removed option
+  );
+  my @rows;
+  while ( my $config = $sth->fetchrow_hashref() ) { push @rows, $config; }
+  my %in_db = map { $_->{Name} => 1 } @rows;
+  foreach my $config ( @rows ) {
     my ( $name, $value ) = ( $config->{Name}, $config->{Value} );
+    my $new_name = $renamed_options{$name};
+    $name = $new_name if $new_name and !$in_db{$new_name};
     my $option = $ZoneMinder::ConfigData::options_hash{$name};
     if ( !$option ) {
       # saveConfigToDB() writes only the options in ConfigData, so this row goes.

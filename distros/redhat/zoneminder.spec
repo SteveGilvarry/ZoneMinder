@@ -298,8 +298,8 @@ if [ $1 -eq 2 ] ; then
     # Add any new PTZ control configurations to the database (will not overwrite)
     %{_bindir}/zmcamtool.pl --import >/dev/null 2>&1 || :
 
-    # Freshen the database
-    %{_bindir}/zmupdate.pl -f  >/dev/null 2>&1 || :
+    # Freshen the database, and show the changed options that this version no longer has
+    %{_bindir}/zmupdate.pl -f 2>/dev/null | grep '^Option ZM_' || :
 fi
 
 # Warn the end user to read the README file
