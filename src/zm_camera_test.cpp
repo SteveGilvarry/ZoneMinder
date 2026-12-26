@@ -140,6 +140,9 @@ class Input {
       // Interrupt() is not asked when the data is already there
       if (Interrupt(this) or av_read_frame(format_, packet) < 0)
         return false;
+      // What was read of a packet when time ran out
+      if ((packet->flags & AV_PKT_FLAG_CORRUPT) and Interrupt(this))
+        return false;
       if (packet->stream_index == video_->index)
         return true;
     }
