@@ -111,11 +111,22 @@ if ( $action == 'delete' ) {
       }
     }
   }
-} else if ( $action == 'options' && isset($_REQUEST['tab']) ) {
+} else if ( $action == 'options' && array_intersect_key($_REQUEST, ['tab'=>1, 'page'=>1, 'search'=>1]) ) {
+  require_once('includes/option_pages.php');
 
-  $result = dbQuery('SELECT Name,Value,Type,DefaultValue,Requires,`System`,`Readonly` FROM Config WHERE Category=? ORDER BY Id ASC', array($_REQUEST['tab']));
+  // The form is a tab, a simple page or a search. What it was goes in the redirect.
+  $sql = 'SELECT Name,Value,Type,DefaultValue,Requires,`System`,`Readonly`,`Category` FROM Config';
+  $optionsFrom = isset($_REQUEST['tab']) ? 'tab' : (isset($_REQUEST['page']) ? 'page' : 'search');
+  $optionsName = is_string($_REQUEST[$optionsFrom]) ? $_REQUEST[$optionsFrom] : '';
+  if ($optionsFrom == 'tab') {
+    $result = dbQuery($sql.' WHERE Category=? OR Category LIKE ? ORDER BY Id ASC', array($optionsName, addcslashes($optionsName, '%_\\').'/%'));
+  } else if ($optionsFrom == 'page') {
+    $result = dbQuery($sql.' WHERE Category LIKE ? ORDER BY Id ASC', array('%/'.(isset(SIMPLE_OPTION_PAGES[$optionsName]) ? $optionsName : '')));
+  } else {
+    $result = dbQuery($sql.' WHERE Category NOT IN (\'hidden\', \'dynamic\') ORDER BY Id ASC');
+  }
   if (!$result) {
-    $error_message .= 'Error loading config for tab ' . htmlspecialchars($_REQUEST['tab']) . ': ' . htmlspecialchars(dbLastError()) . '<br/>';
+    $error_message .= 'Error loading config for '.$optionsFrom.' ' . htmlspecialchars($optionsName) . ': ' . htmlspecialchars(dbLastError()) . '<br/>';
     return;
   }
 
@@ -127,7 +138,13 @@ if ( $action == 'delete' ) {
     $effective[$row['Name']] = isset($fileConfig[$row['Name']])
       ? configFileValue($fileConfig[$row['Name']]['Value'], $row['Type']) : $row['Value'];
   }
-  $changed = false;
+  // The rows that are filters come first: if one cannot be saved, nothing is, and the page shows it all again
+  if (isset($_REQUEST['rule']) and is_array($_REQUEST['rule'])) {
+    require_once('includes/option_rules.php');
+    $error_message .= saveOptionRules($_REQUEST['rule'], is_array($_REQUEST['newConfig'] ?? null) ? $_REQUEST['newConfig'] : [], $effective);
+    if ($error_message) return;
+  }
+  $changed = array();
   while ($config = dbFetchNext($result)) {
     unset($newValue);
     if (isset($fileConfig[$config['Name']])) {
@@ -188,37 +205,17 @@ if ( $action == 'delete' ) {
         $error_message .= 'Error saving ' . htmlspecialchars($config['Name']) . ': ' . htmlspecialchars(dbLastError()) . '<br/>';
         ZM\Error('Error saving config '.$config['Name'].': '.dbLastError());
       } else {
-        $changed = true;
+        $changed[] = $config;
       }
     } # end if value changed
   } # end foreach config entry
-  if ( $changed ) {
-    ZM\AuditAction('update', 'config', 0, 'Tab: '.$_REQUEST['tab']);
-    switch ( $_REQUEST['tab'] ) {
-    case 'system' :
-    case 'config' :
-      $restartWarning = true;
-      break;
-    case 'API':
-    case 'web' :
-    case 'tools' :
-      break;
-    case 'logging' :
-    case 'network' :
-    case 'mail' :
-    case 'upload' :
-    # Read by zmc (image quality, MQTT publishing) and zmtelemetry when they start.
-    case 'images' :
-    case 'MQTT' :
-    case 'telemetry' :
-    # zmx10.pl reads the device and house code when it starts.
-    case 'x10' :
-      $restartWarning = true;
-      break;
-    case 'highband' :
-    case 'medband' :
-    case 'lowband' :
-      break;
+  if ($changed) {
+    ZM\AuditAction('update', 'config', 0, ucfirst($optionsFrom).': '.$optionsName);
+    if (optionsNeedRestart($changed)) {
+      // The Options pages say so until ZoneMinder has restarted
+      zm_session_start();
+      $_SESSION['optionsChanged'] = time();
+      session_write_close();
     }
     loadConfig(false);
     # Might need to update auth hash
@@ -228,7 +225,18 @@ if ( $action == 'delete' ) {
   # On error stay on the page (no redirect) so the error is shown; otherwise
   # redirect to drop the POST and reload with fresh values.
   if (!$error_message) {
-    $redirect = '?view=options&tab='.$_REQUEST['tab'].(empty($restartWarning) ? '' : '&restart=1');
+    $redirect = '?view=options&'.$optionsFrom.'='.urlencode($optionsName).'&saved=1';
+  }
+  return;
+} else if ($action == 'restart') {
+  packageControl('restart');
+  ZM\AuditAction('apply', 'state', 0, 'State: restart');
+  zm_session_start();
+  unset($_SESSION['optionsChanged']);
+  session_write_close();
+  $redirect = '?view=options';
+  foreach (['tab', 'page', 'search'] as $from) {
+    if (isset($_REQUEST[$from]) and is_string($_REQUEST[$from])) $redirect .= '&'.$from.'='.urlencode($_REQUEST[$from]);
   }
   return;
 } else if ($action == 'save') {

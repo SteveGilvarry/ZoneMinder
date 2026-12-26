@@ -37,7 +37,7 @@ namespace {
   @mkdir($stub.'/includes', 0777, true);
   copy($root.'/web/includes/config_values.php', $stub.'/includes/config_values.php');
   file_put_contents($stub.'/includes/MenuItem.php', '<?php');
-  set_include_path($stub.PATH_SEPARATOR.get_include_path());
+  set_include_path($stub.PATH_SEPARATOR.$root.'/web'.PATH_SEPARATOR.get_include_path());
 
   $passes = 0;
   $failures = 0;
