@@ -54,8 +54,10 @@ constexpr int kThumbWidth = 32;
 constexpr int kThumbHeight = 18;
 // Below this spread of grey levels, out of 255, a picture is too even to compare
 constexpr double kMinSpread = 8;
-// Two views of one scene are nearer 1 than this, two scenes nearer 0
-constexpr double kMinCorrelation = 0.2;
+// On six real cameras at night, a camera's large and small streams gave 0.93 or
+// more, and two different cameras 0.44 or less. A small stream with the sides
+// of the picture cut off gives about 0.7.
+constexpr double kMinCorrelation = 0.5;
 
 // An open stream. Every read ends at the deadline.
 class Input {

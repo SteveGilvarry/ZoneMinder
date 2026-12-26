@@ -278,6 +278,15 @@ av_frame_ptr Scene(int width, int height, unsigned int seed, bool mirrored = fal
   return frame;
 }
 
+// Scene 1 with that many percent of its light, and scene 2 with the rest
+av_frame_ptr PartOfScene1(int percent) {
+  av_frame_ptr frame = Scene(640, 360, 1);
+  const av_frame_ptr other = Scene(640, 360, 2);
+  for (int i = 0; i < frame->linesize[0] * frame->height; i++)
+    frame->data[0][i] = (frame->data[0][i] * percent + other->data[0][i] * (100 - percent)) / 100;
+  return frame;
+}
+
 // A camera that sends its video with no protocol around it
 CameraTestLink Raw(const TcpServer &server) {
   return {"tcp://127.0.0.1:" + std::to_string(server.Port()), "", ""};
@@ -292,6 +301,10 @@ TEST_CASE("CameraTestCompare tells one view from another", "[camera_test]") {
   CHECK(CameraTestCompare(scene.get(), Scene(640, 360, 1, false, 50).get()) == CameraTestView::Same);
   CHECK(CameraTestCompare(scene.get(), Scene(640, 360, 1, true).get()) == CameraTestView::Different);
   CHECK(CameraTestCompare(scene.get(), Scene(640, 360, 2).get()) == CameraTestView::Different);
+  // Two real cameras correlated up to 0.44, and a stream with its sides cut off
+  // about 0.7 with the whole picture
+  CHECK(CameraTestCompare(scene.get(), PartOfScene1(30).get()) == CameraTestView::Different);
+  CHECK(CameraTestCompare(scene.get(), PartOfScene1(50).get()) == CameraTestView::Same);
   CHECK(CameraTestCompare(scene.get(), black.get()) == CameraTestView::Unclear);
   CHECK(CameraTestCompare(black.get(), scene.get()) == CameraTestView::Unclear);
 }
