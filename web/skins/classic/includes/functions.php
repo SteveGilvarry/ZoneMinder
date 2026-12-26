@@ -365,7 +365,7 @@ function getMenuItems() {
 
 // Functions that take only ($forLeftBar, $customLabel) - no $view parameter
 function getMenuFuncsNoView() {
-  return ['getConsoleHTML', 'getOptionsHTML', 'getLogHTML', 'getDevicesHTML', 'getIntelGpuHTML'];
+  return ['getConsoleHTML', 'getOptionsHTML', 'getLogHTML', 'getIntelGpuHTML'];
 }
 
 function renderMenuItems($forLeftBar = false) {
