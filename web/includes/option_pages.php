@@ -154,9 +154,6 @@ function optionChoices(array $option, array $values): array {
   case 'ZM_CSS_DEFAULT':
     $skins = skinCssMap();
     return $same($skins[$values['ZM_SKIN_DEFAULT'] ?? ''] ?? $skins[ZM_SKIN_DEFAULT] ?? []);
-  case 'ZM_BANDWIDTH_DEFAULT':
-    global $bandwidth_options;
-    return $bandwidth_options;
   case 'ZM_LANG_DEFAULT':
     return getLanguages();
   case 'ZM_LOCALE_DEFAULT':

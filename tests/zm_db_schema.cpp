@@ -175,3 +175,15 @@ TEST_CASE("The X10 tables are gone from new and upgraded databases") {
   REQUIRE(migration.find("DROP TABLE IF EXISTS `Devices`") != std::string::npos);
   REQUIRE(migration.find("DROP COLUMN `Triggers`") != std::string::npos);
 }
+
+TEST_CASE("The bandwidth profiles are gone from new and upgraded databases") {
+  const auto repo_root = std::filesystem::path(ZM_SOURCE_DIR);
+  const auto schema = ReadFile(repo_root / "db" / "zm_create.sql.in");
+  const auto migration = ReadFile(repo_root / "db" / "zm_update-1.39.64.sql");
+
+  REQUIRE(schema.find("MaxBandwidth") == std::string::npos);
+  REQUIRE(migration.find("DROP COLUMN `MaxBandwidth`") != std::string::npos);
+  // The values of the two options that stay are carried over
+  REQUIRE(migration.find("`Name` = 'ZM_WEB_H_VIEWING_TIMEOUT'") != std::string::npos);
+  REQUIRE(migration.find("`Name` = 'ZM_WEB_H_AJAX_TIMEOUT'") != std::string::npos);
+}

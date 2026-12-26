@@ -1405,15 +1405,6 @@ class Monitor extends ZM_Object {
         $this->Name()
       );
       //FIXME, the width and height of the image need to be scaled.
-    } else if ((ZM_WEB_STREAM_METHOD == 'mpeg') && ZM_MPEG_LIVE_FORMAT) {
-      $streamSrc = $this->getStreamSrc( array(
-        'mode'   => 'mpeg',
-        'scale'  => (isset($options['scale'])?$options['scale']:100),
-        'bitrate'=> ZM_WEB_VIDEO_BITRATE,
-        'maxfps' => ZM_WEB_VIDEO_MAXFPS,
-        'format' => ZM_MPEG_LIVE_FORMAT
-      ) );
-      $html .= getVideoStreamHTML( 'liveStream'.$this->Id(), $streamSrc, $options['width'], $options['height'], ZM_MPEG_LIVE_FORMAT, $this->Name() );
     } else if ($player == 'zms') {
       if ( $options['mode'] == 'stream' and canStream() ) {
         $options['mode'] = 'jpeg';

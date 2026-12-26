@@ -14,7 +14,6 @@ define('ZM_COOKIE_LIFETIME', 3600);
 define('ZM_SKIN_DEFAULT', 'classic');
 $OLANG = ['URL' => ['Prompt' => 'Adresse', 'Help' => "Erster Teil.\n\nZweiter Teil."]];
 $SLANG = [];
-$bandwidth_options = ['high' => 'High'];
 function translate($name) { global $SLANG; return $SLANG[$name] ?? $name; }
 function validHtmlStr($text) { return htmlspecialchars((string)$text, ENT_QUOTES); }
 function getLanguages() { return ['en_gb' => 'English']; }

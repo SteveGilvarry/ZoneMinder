@@ -594,7 +594,6 @@ function getNavBarHTML() {
 
   global $running;
   global $user;
-  global $bandwidth_options;
   global $view;
   global $skin;
   global $navbar_type;
@@ -602,9 +601,9 @@ function getNavBarHTML() {
   ob_start();
   
   if ( $navbar_type == 'normal' || $navbar_type == 'left') {
-    echo getNormalNavBarHTML($running, $user, $bandwidth_options, $view, $skin);
+    echo getNormalNavBarHTML($running, $user, $view, $skin);
   } else {
-    echo getCollapsedNavBarHTML($running, $user, $bandwidth_options, $view, $skin);
+    echo getCollapsedNavBarHTML($running, $user, $view, $skin);
   }
 
   return ob_get_clean();
@@ -683,7 +682,7 @@ function output_cache_busted_stylesheet_links($files) {
 //
 // The legacy navigation bar that collapses into a pulldown menu on small screens.
 //
-function getNormalNavBarHTML($running, $user, $bandwidth_options, $view, $skin) {
+function getNormalNavBarHTML($running, $user, $view, $skin) {
   $status = runtimeStatus($running);
 ?>
 <div class="container-fluid" id="navbar-container">
@@ -759,7 +758,6 @@ if ($navbar_type == 'left') {
 
 function buildStatisticsBar($forLeftBar = false) {
 // *** Build the statistics shown on the navigation bar ***
-  global $bandwidth_options;
   global $user;
   $block = '';
   if ($forLeftBar) {
@@ -775,10 +773,6 @@ function buildStatisticsBar($forLeftBar = false) {
 
   $block .= '
     <div id="reload" class="container-fluid">
-      <ul id="Bandwidth" class="navbar-nav justify-content-start">
-        ' . getBandwidthHTML($bandwidth_options, $user) .'
-      </ul>
-
       '.
       ((!defined('ZM_WEB_SHOW_SERVER_STATS') or ZM_WEB_SHOW_SERVER_STATS) ?
       '<ul class="navbar-nav list-inline justify-content-center server-stats">'.
@@ -802,7 +796,7 @@ function buildStatisticsBar($forLeftBar = false) {
 //
 // A new, slimmer navigation bar, permanently collapsed into a dropdown
 //
-function getCollapsedNavBarHTML($running, $user, $bandwidth_options, $view, $skin) {
+function getCollapsedNavBarHTML($running, $user, $view, $skin) {
   $status = runtimeStatus($running);
   ?>
   <div class="container-fluid" id="navbar-container">
@@ -819,10 +813,6 @@ function getCollapsedNavBarHTML($running, $user, $bandwidth_options, $view, $ski
           <ul id="Version" class="navbar-nav">
             <?php echo getZMVersionHTML() ?>
           </ul>
-          <ul id="Bandwidth" class="navbar-nav">
-            <?php echo getBandwidthHTML($bandwidth_options, $user) ?>
-          </ul>
-
 <?php 
     if (!defined('ZM_WEB_SHOW_SERVER_STATS') or ZM_WEB_SHOW_SERVER_STATS) {
       echo '<ul class="nav navbar-nav list-group server-stats">';
@@ -1055,39 +1045,6 @@ function getConsoleBannerHTML() {
   return $result;
 }
 
-// Returns the html representing the current high,medium,low bandwidth setting
-function getBandwidthHTML($bandwidth_options, $user) {
-
-  # Limit available options to what are available in user
-  if ( $user && !empty($user->MaxBandwidth()) ) {
-    if ( $user->MaxBandwidth() == 'low' ) {
-      unset($bandwidth_options['high']);
-      unset($bandwidth_options['medium']);
-    } else if ( $user->MaxBandwidth() == 'medium' ) {
-      unset($bandwidth_options['high']);
-    }
-  }
-
-  $result = '';
-  if (count($bandwidth_options) > 1) {
-    $result .= '<li id="getBandwidthHTML" class="nav-item dropdown mx-2">'.PHP_EOL;
-    $result .= '<a class="dropdown-toggle mr-2" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" id="dropdown_bandwidth"><i class="material-icons md-18 mr-1">network_check</i>'.translate($bandwidth_options[$_COOKIE['zmBandwidth']]).'</a>'.PHP_EOL;
-
-    $result .= '<div class="dropdown-menu" aria-labelledby="dropdown_bandwidth">'.PHP_EOL;  
-    if ( isset($bandwidth_options['high']) )
-      $result .= '<a data-pdsa-dropdown-val="high" class="dropdown-item bwselect" href="#">' .translate('High'). '</a>'.PHP_EOL;
-    if ( isset($bandwidth_options['medium']) )
-      $result .= '<a data-pdsa-dropdown-val="medium" class="dropdown-item bwselect" href="#">' .translate('Medium'). '</a>'.PHP_EOL;
-    # low is theoretically always available
-    $result .= '<a data-pdsa-dropdown-val="low" class="dropdown-item bwselect" href="#">' .translate('Low'). '</a>'.PHP_EOL;    
-    $result .= '</div>'.PHP_EOL;
-
-    $result .= '</li>'.PHP_EOL;
-  }
-    
-  return $result;
-}
-
 // Returns the html representing the version of ZoneMinder
 function getZMVersionHTML() {
   $result = '';
@@ -1199,9 +1156,6 @@ function getOptionsHTML($forLeftBar = false, $customLabel = null) {
     'network',
     'mail',
     'upload',
-    'highband',
-    'medband',
-    'lowband',
     'users',
     'roles',
     'groups',

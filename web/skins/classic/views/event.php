@@ -475,19 +475,14 @@ if ($force_native) {
                   </script>
 <?php
 } elseif ($force_zms) {
-  if ( (ZM_WEB_STREAM_METHOD == 'mpeg') && ZM_MPEG_LIVE_FORMAT ) {
-    $streamSrc = $Event->getStreamSrc(array('mode'=>'mpeg', 'scale'=>($scale > 0 ? $scale : 100), 'rate'=>$rate, 'bitrate'=>ZM_WEB_VIDEO_BITRATE, 'maxfps'=>ZM_WEB_VIDEO_MAXFPS, 'format'=>ZM_MPEG_REPLAY_FORMAT, 'replay'=>$replayMode),'&amp;');
-    outputVideoStream('evtStream', $streamSrc, reScale( $Event->Width(), $scale ).'px', reScale( $Event->Height(), $scale ).'px', ZM_MPEG_LIVE_FORMAT );
-  } else {
-    $streamSrc = $Event->getStreamSrc(array('mode'=>'jpeg', 'frame'=>$fid, 'scale'=>($scale > 0 ? $scale : 100), 'rate'=>$rate, 'maxfps'=>ZM_WEB_VIDEO_MAXFPS, 'replay'=>$replayMode),'&amp;');
-    if (!canStreamNative()) {
-      echo '<div class="warning">We have detected an inability to stream natively.  Unfortunately we no longer support really ancient browsers.  Trying anyways.</div>';
-    }
-    outputImageStream('evtStream', $streamSrc,
-      ($scale ? reScale($Event->Width(), $scale).'px' : '100%'),
-      ($scale ? reScale($Event->Height(), $scale).'px' : 'auto'),
-      validHtmlStr($Event->Name()));
-  } // end if stream method
+  $streamSrc = $Event->getStreamSrc(array('mode'=>'jpeg', 'frame'=>$fid, 'scale'=>($scale > 0 ? $scale : 100), 'rate'=>$rate, 'maxfps'=>ZM_WEB_VIDEO_MAXFPS, 'replay'=>$replayMode),'&amp;');
+  if (!canStreamNative()) {
+    echo '<div class="warning">We have detected an inability to stream natively.  Unfortunately we no longer support really ancient browsers.  Trying anyways.</div>';
+  }
+  outputImageStream('evtStream', $streamSrc,
+    ($scale ? reScale($Event->Width(), $scale).'px' : '100%'),
+    ($scale ? reScale($Event->Height(), $scale).'px' : 'auto'),
+    validHtmlStr($Event->Name()));
 } else {
   // codec == 'auto': commit to no player server-side.  Show a single frame as a
   // placeholder; js/EventStream.js chooseEventPlayer() (called from initPage)

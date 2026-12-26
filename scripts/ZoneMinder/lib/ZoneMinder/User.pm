@@ -47,7 +47,6 @@ Monitors
 Groups
 Devices
 System
-MaxBandwidth
 TokenMinExpiry
 APIEnabled
 );

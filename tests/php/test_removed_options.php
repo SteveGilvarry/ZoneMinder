@@ -16,8 +16,13 @@ function check($what, $actual, $expected) {
   echo "FAIL: $what\n  expected ".var_export($expected, true)."\n  got      ".var_export($actual, true)."\n";
 }
 
+function preg_grep_keys($pattern, $array) {
+  return array_intersect_key($array, array_flip(preg_grep($pattern, array_keys($array))));
+}
+
 $removed = array(
   'ZM_OPT_X10', 'ZM_X10_DEVICE', 'ZM_X10_HOUSE_CODE', 'ZM_X10_DB_RELOAD_INTERVAL',
+  'ZM_BANDWIDTH_DEFAULT', 'ZM_WEB_[HML]_[A-Z_]+',
 );
 
 // Where the options are read. The lists of removed names themselves are left out.
@@ -43,7 +48,7 @@ foreach ($files as $file) {
   }
 }
 foreach ($removed as $name)
-  check("$name is not used", $used[$name] ?? array(), array());
+  check("$name is not used", array_values(preg_grep_keys('/^'.$name.'$/', $used)), array());
 
 if ($failures) {
   echo "$failures failure(s)\n";

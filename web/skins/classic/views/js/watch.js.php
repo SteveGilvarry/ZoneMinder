@@ -82,8 +82,6 @@ monitorData[monitorData.length] = {
 var scale = '<?php echo validJsStr($scale) ?>';
 
 const statusRefreshTimeout = <?php echo 1000*ZM_WEB_REFRESH_STATUS ?>;
-const eventsRefreshTimeout = <?php echo 1000*ZM_WEB_REFRESH_EVENTS ?>;
-const imageRefreshTimeout = <?php echo 1000*ZM_WEB_REFRESH_IMAGE ?>;
 
 const canStream = <?php echo canStream()?'true':'false' ?>;
 

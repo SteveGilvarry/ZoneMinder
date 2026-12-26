@@ -1,8 +1,8 @@
 <?php
 // ZM_WEB_*_SHOW_PROGRESS was configurable, translated into several languages and
 // shown in Options, but nothing ever read it, so the setting did nothing at all
-// (issue #4850). These checks pin the two halves of that: every per-bandwidth
-// web option the classic skin defines has to be consumed somewhere, and the
+// (issue #4850). These checks pin the two halves of that: every web setting that
+// the classic skin defines has to be consumed somewhere, and the
 // progress display specifically has to stay gated on ZM_WEB_SHOW_PROGRESS.
 // Run: php tests/php/test_web_option_wiring.php   (from the repo root)
 
@@ -31,19 +31,11 @@ function skin_sources($root, $exclude) {
 }
 
 $config_src = file_get_contents($skin_config);
-preg_match('/\$bandwidth_settings\s*=\s*array\((.*?)\);/s', $config_src, $required);
-preg_match('/\$bandwidth_optional_settings\s*=\s*array\((.*?)\);/s', $config_src, $optional);
-$names = array();
-if (!empty($required)) {
-  preg_match_all("/'([A-Z_]+)'/", $required[1], $m);
-  $names = array_merge($names, $m[1]);
-}
-if (!empty($optional)) {
-  preg_match_all("/'([A-Z_]+)'\s*=>/", $optional[1], $m);
-  $names = array_merge($names, $m[1]);
-}
+preg_match('/^foreach \(array\((.*?)^  \) as/ms', $config_src, $list);
+preg_match_all("/^\s+'([A-Z_]+)'\s*=>/m", $list[1] ?? '', $m);
+$names = array_merge($m[1], array('VIEWING_TIMEOUT', 'AJAX_TIMEOUT'));
 $options = array_values(array_unique(array_map(function($name) { return 'ZM_WEB_'.$name; }, $names)));
-check('the skin defines per-bandwidth web options', count($options) > 0);
+check('found the web settings of the skin', count($options) > 10);
 
 $sources = skin_sources($root, $skin_config);
 $haystack = '';
@@ -53,7 +45,7 @@ $dead = array();
 foreach ($options as $opt) {
   if (strpos($haystack, $opt) === false) $dead[] = $opt;
 }
-check('every per-bandwidth web option is read somewhere', count($dead) === 0,
+check('every web setting is read somewhere', count($dead) === 0,
   'defined but never used: '.implode(', ', $dead));
 
 // The specific wiring #4850 was about. The bar itself must stay, since the

@@ -14,7 +14,7 @@ const skinPath = process.argv[2] ||
 const skin = fs.readFileSync(skinPath, 'utf8');
 
 const start = skin.indexOf('// Trigger autorefresh of the widget bar stats');
-const end = skin.indexOf('// Update zmBandwidth cookie');
+const end = skin.indexOf('// Update update reminders');
 assert.ok(start >= 0 && end > start, 'navbar refresh block not found');
 const block = skin.slice(start, end);
 

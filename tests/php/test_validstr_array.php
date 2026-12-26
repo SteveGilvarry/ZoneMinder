@@ -1,6 +1,6 @@
 <?php
 // validStr() strips tags from a request value. strip_tags() throws a TypeError for an array,
-// so newBandwidth[]=x on the bandwidth action, filter[Query][sort_field][]=x on the filter
+// so filter[Query][sort_field][]=x on the filter
 // action and postLoginQuery[]=x on the login page all ended in a fatal error. An
 // array is no string: validStr() gives '' for it as validHtmlStr() and validJsStr() do.
 //

@@ -39,7 +39,6 @@ $roles = ZM\User_Role::Indexed_By_Id();
                 <th data-sortable="true" class="colGroups"><?php echo translate('Groups') ?></th>
                 <th data-sortable="true" class="colSnapshots"><?php echo translate('Snapshots') ?></th>
                 <th data-sortable="true" class="colSystem"><?php echo translate('System') ?></th>
-                <th data-sortable="true" class="colBandwidth"><?php echo translate('Bandwidth') ?></th>
               </tr>
             </thead>
             <tbody>
@@ -60,7 +59,6 @@ $roles = ZM\User_Role::Indexed_By_Id();
                 <td class="colGroups"><?php echo validHtmlStr($user_row->Groups()) ?></td>
                 <td class="colSnapshots"><?php echo validHtmlStr($user_row->Snapshots()) ?></td>
                 <td class="colSystem"><?php echo validHtmlStr($user_row->System()) ?></td>
-                <td class="colBandwidth"><?php echo $user_row->MaxBandwidth()?$bandwidth_options[$user_row->MaxBandwidth()]:'&nbsp;' ?></td>
               </tr>
   <?php
   }

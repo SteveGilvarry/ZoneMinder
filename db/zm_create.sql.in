@@ -1009,7 +1009,6 @@ CREATE TABLE `Users` (
   `Devices` enum('None','View','Edit') NOT NULL default 'None',
   `Snapshots` enum('None','View','Edit') NOT NULL default 'None',
   `System` enum('None','View','Edit') NOT NULL default 'None',
-  `MaxBandwidth` varchar(16),
   `TokenMinExpiry`   BIGINT UNSIGNED NOT NULL DEFAULT 0,
   `APIEnabled`  tinyint(3) UNSIGNED NOT NULL default 1,
   `HomeView`  varchar(64) NOT NULL DEFAULT '',
@@ -1133,7 +1132,6 @@ INSERT INTO `Users` (
   `Devices`,
   `Snapshots`,
   `System`,
-  `MaxBandwidth`,
   `TokenMinExpiry`,
   `APIEnabled`,
   `HomeView`
@@ -1150,7 +1148,6 @@ INSERT INTO `Users` (
     'Edit' /* Devices */,
     'Edit' /* Snapshots */,
     'Edit' /* System */,
-    '' /* Max Bandwidth */,
     0 /* TokenMinExpiry */,
     1 /* Api Endabled */,
     '' /* Homeview */);

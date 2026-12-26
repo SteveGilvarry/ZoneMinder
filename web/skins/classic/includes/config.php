@@ -89,81 +89,26 @@ if ( isset($_REQUEST['view']) && ($_REQUEST['view'] == 'montage') ) {
   unset($scales['auto']); //Remove auto on montage, use everywhere else
 }
 
-$bandwidth_options = array(
-    'high' => translate('High'),
-    'medium' => translate('Medium'),
-    'low' => translate('Low')
-);
-
-// The skin has one set of settings per bandwidth profile, named
-// ZM_WEB_<H|M|L>_<SETTING>. Alias the selected profile's settings to the plain
-// ZM_WEB_<SETTING> names the rest of the skin reads, so nothing downstream has
-// to know which profile is active.
-//
-// This used to be a switch with one arm per profile, each repeating the whole
-// list of define() calls. Deriving the names from the prefix keeps the profiles
-// from drifting apart, and means an unrecognised profile can no longer leave
-// every one of these constants undefined.
-$bandwidth_prefixes = array('high' => 'H', 'medium' => 'M', 'low' => 'L');
-
-$bandwidth_settings = array(
-    'REFRESH_MAIN',      // How often (in seconds) the main console window refreshes
-    'REFRESH_NAVBAR',    // How often (in seconds) the nav header refreshes
-    'REFRESH_CYCLE',     // How often the cycle watch windows swaps to the next monitor
-    'REFRESH_IMAGE',     // How often the watched image is refreshed (if not streaming)
-    'REFRESH_STATUS',    // How often the little status frame refreshes itself in the watch window
-    'REFRESH_EVENTS',    // How often the event listing is refreshed in the watch window, only for recent events
-    'CAN_STREAM',        // Override the automatic detection of browser streaming capability
-    'STREAM_METHOD',     // Which method should be used to send video streams to your browser
-    'DEFAULT_SCALE',     // What the default scaling factor applied to 'live' or 'event' views is (%)
-    'DEFAULT_RATE',      // What the default replay rate factor applied to 'event' views is (%)
-    'VIDEO_BITRATE',     // What the bitrate of any streamed video should be
-    'VIDEO_MAXFPS',      // What the maximum frame rate of any streamed video should be
-    'SCALE_THUMBS',      // Image scaling for thumbnails, bandwidth versus cpu in rescaling
-    'EVENTS_VIEW',       // What the default view of multiple events should be.
-    'SHOW_PROGRESS',     // Whether to show the progress of replay in event view.
-    'AJAX_TIMEOUT',      // Timeout to use for Ajax requests, no timeout used if unset
-);
-
-// Settings a profile may not have a value for, with what to use when it does
-// not. Unlike the list above, a missing one of these is not an error.
-$bandwidth_optional_settings = array(
-    'REFRESH_LOGS' => 0,    // How often (in seconds) the listing is refreshed in the log window
-    'VIEWING_TIMEOUT' => 0, // How long a view may go unwatched before it stops streaming
-);
-
-// skin.php validates the cookie before including this, so the profile is
-// normally known. Fall back to the least demanding one if it ever is not,
-// rather than leaving every alias below undefined.
-$bandwidth_profile = $_COOKIE['zmBandwidth'] ?? '';
-$bandwidth_prefix = $bandwidth_prefixes[$bandwidth_profile] ?? 'L';
-
-// Settings with a smallest usable value. The Options page accepts 0, and a
-// status refresh of 0 seconds turns into a setInterval of 0 ms in watch,
-// montage, zone, zones, cycle and event (and in MonitorStream.js and
-// EventStream.js, which those pages use), so each open page polled as fast as
-// the browser allows.
-$bandwidth_minimums = array(
-    'REFRESH_STATUS' => 1,
-);
-foreach ( $bandwidth_settings as $setting ) {
-  $value = constant('ZM_WEB_'.$bandwidth_prefix.'_'.$setting);
-  if (isset($bandwidth_minimums[$setting]) and intval($value) < $bandwidth_minimums[$setting]) {
-    $message = 'ZM_WEB_'.$bandwidth_prefix.'_'.$setting." is $value, using ".$bandwidth_minimums[$setting];
-    // Every request loads this file, including the status polls the setting
-    // drives, so only a page view logs the warning; ajax requests log at Debug.
-    if (empty($request)) {
-      ZM\Warning($message);
-    } else {
-      ZM\Debug($message);
-    }
-    $value = $bandwidth_minimums[$setting];
-  }
+// How the pages refresh, scale and stream. These are not options.
+foreach (array(
+    'REFRESH_MAIN'   => 240,      // How often (in seconds) the main console window refreshes
+    'REFRESH_NAVBAR' => 60,       // How often (in seconds) the nav header refreshes
+    'REFRESH_CYCLE'  => 10,       // How often the cycle watch windows swaps to the next monitor
+    'REFRESH_STATUS' => 1,        // How often the little status frame refreshes itself in the watch window
+    'REFRESH_LOGS'   => 30,       // How often (in seconds) the listing is refreshed in the log window
+    'DEFAULT_SCALE'  => 100,      // What the default scaling factor applied to 'live' or 'event' views is (%)
+    'DEFAULT_RATE'   => 100,      // What the default replay rate factor applied to 'event' views is (%)
+    'VIDEO_MAXFPS'   => 30,       // What the maximum frame rate of any streamed video should be
+    'SCALE_THUMBS'   => 0,        // Image scaling for thumbnails, bandwidth versus cpu in rescaling
+    'EVENTS_VIEW'    => 'events', // What the default view of multiple events should be.
+    'SHOW_PROGRESS'  => 1,        // Whether to show the progress of replay in event view.
+  ) as $setting => $value) {
   define('ZM_WEB_'.$setting, $value);
 }
-foreach ( $bandwidth_optional_settings as $setting => $fallback ) {
-  $source = 'ZM_WEB_'.$bandwidth_prefix.'_'.$setting;
-  define('ZM_WEB_'.$setting, defined($source) ? constant($source) : $fallback);
-}
+
+// These two are options. They have no row, and so no constant, between an upgrade and
+// zmupdate.pl -f.
+if (!defined('ZM_WEB_VIEWING_TIMEOUT')) define('ZM_WEB_VIEWING_TIMEOUT', 0);
+if (!defined('ZM_WEB_AJAX_TIMEOUT')) define('ZM_WEB_AJAX_TIMEOUT', 10000);
 
 ?>

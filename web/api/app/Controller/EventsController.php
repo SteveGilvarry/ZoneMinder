@@ -687,25 +687,19 @@ class EventsController extends AppController {
     $this->loadModel('Config');
 
     // Get the config options required for reScale and getImageSrc
-    // The $bw, $thumbs and unset() code is a workaround / temporary
-    // until I have a better way of handing per-bandwidth config options
-    $bw = (isset($_COOKIE['zmBandwidth']) ? strtoupper(substr($_COOKIE['zmBandwidth'], 0, 1)) : 'L');
-    $thumbs = "ZM_WEB_{$bw}_SCALE_THUMBS";
-
     $config = $this->Config->find('list', array(
       'conditions' => array('OR' => array(
         'Name' => array(
           'ZM_WEB_LIST_THUMB_WIDTH',
           'ZM_WEB_LIST_THUMB_HEIGHT',
           'ZM_EVENT_IMAGE_DIGITS',
-          $thumbs,
           'ZM_DIR_EVENTS'
         )
       )),
       'fields' => array('Name', 'Value')
     ));
-    $config['ZM_WEB_SCALE_THUMBS'] = $config[$thumbs];
-    unset($config[$thumbs]);
+    // The pages get full images for their thumbnails, API clients get them scaled down
+    $config['ZM_WEB_SCALE_THUMBS'] = 1;
 
     // reScale based on either the width, or the hight, of the event.
     if ( $config['ZM_WEB_LIST_THUMB_WIDTH'] ) {

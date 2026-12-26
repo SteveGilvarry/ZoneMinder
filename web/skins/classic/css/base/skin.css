@@ -881,8 +881,7 @@ li.search-choice {
 }
 
 #dropdown_storage+div,
-#dropdown_reminder+div,
-#dropdown_bandwidth+div {
+#dropdown_reminder+div {
   background-color: var(--backgroundMediumDark);
 }
 

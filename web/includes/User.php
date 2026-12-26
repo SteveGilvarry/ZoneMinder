@@ -27,7 +27,6 @@ class User extends ZM_Object {
   protected $Devices = 'None';
   protected $Snapshots = 'None';
   protected $System = 'None';
-  protected $MaxBandwidth = '';
   protected $TokenMinExpiry = 0;
   protected $APIEnabled = 1;
   protected $HomeView = '';
@@ -51,7 +50,6 @@ class User extends ZM_Object {
       'Devices'         => 'None',
       'Snapshots'       => 'None',
       'System'          => 'None',
-      'MaxBandwidth'    => '',
       'TokenMinExpiry'  => 0,
       'APIEnabled'      => 1,
       'HomeView'        => '',

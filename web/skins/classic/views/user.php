@@ -45,7 +45,6 @@ $nv = array( 'None'=>translate('None'), 'View'=>translate('View') );
 $nve = array( 'None'=>translate('None'), 'View'=>translate('View'), 'Edit'=>translate('Edit') );
 $nvec = array( 'None'=>translate('None'), 'View'=>translate('View'), 'Edit'=>translate('Edit'), 'Create'=>translate('Create') );
 $inve = array( 'Inherit'=>translate('Inherit'),'None'=>translate('None'), 'View'=>translate('View'), 'Edit'=>translate('Edit') );
-$bandwidths = array_merge( array( ''=>'' ), $bandwidth_options );
 $langs = array_merge( array( ''=>translate('Default') ), getLanguages() );
 
 
@@ -171,10 +170,6 @@ echo htmlSelect('user[HomeView]', $homeview_options, $User->HomeView(), ['class'
   }
 ?>
                       </td>
-                    </tr>
-                    <tr>
-                      <th scope="row"><?php echo translate('MaxBandwidth') ?></th>
-                      <td><?php echo htmlSelect('user[MaxBandwidth]', $bandwidths, $User->MaxBandwidth(), ['class'=>'form-control form-control-sm']) ?></td>
                     </tr>
 <?php
     } // end if canEdit System

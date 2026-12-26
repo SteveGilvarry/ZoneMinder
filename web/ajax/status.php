@@ -9,7 +9,7 @@ if (!isset($_REQUEST['entity'])) {
 }
 
 if ($_REQUEST['entity'] == 'navBar') {
-  global $bandwidth_options, $user;
+  global $user;
   $data = array();
   if ( ZM_OPT_USE_AUTH && (ZM_AUTH_RELAY == 'hashed') ) {
     $auth_hash = generateAuthHash(ZM_AUTH_HASH_IPS);
@@ -18,7 +18,6 @@ if ($_REQUEST['entity'] == 'navBar') {
   }
   // Each widget on the navbar has its own function
   // Call the functions we want to dynamically update
-  $data['getBandwidthHTML'] = getBandwidthHTML($bandwidth_options, $user);
   $data['getSysLoadHTML'] = getSysLoadHTML();
   $data['getCpuUsageHTML'] = getCpuUsageHTML();
   $data['getDbConHTML'] = getDbConHTML();

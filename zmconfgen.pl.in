@@ -35,12 +35,12 @@ my $config_sql = '@CMAKE_CURRENT_BINARY_DIR@/db/zm_create.sql';
 
 ## Categories that are web-UI-only and not needed by C++ daemons
 my %web_only_categories = map { $_ => 1 } qw(
-  web highband medband lowband dynamic version
+  web dynamic version
 );
 
 ## Specific options from daemon-relevant categories that are actually web-only
 my %web_only_names = map { $_ => 1 } qw(
-  ZM_SKIN_DEFAULT ZM_CSS_DEFAULT ZM_BANDWIDTH_DEFAULT
+  ZM_SKIN_DEFAULT ZM_CSS_DEFAULT
   ZM_LANG_DEFAULT ZM_LOCALE_DEFAULT
   ZM_DATE_FORMAT_PATTERN ZM_TIME_FORMAT_PATTERN ZM_DATETIME_FORMAT_PATTERN
   ZM_ENABLE_CSRF_MAGIC ZM_OPT_USE_API ZM_OPT_USE_LEGACY_API_AUTH

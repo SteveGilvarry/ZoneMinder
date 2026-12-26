@@ -319,8 +319,6 @@ if ( currentView != 'none' && currentView != 'login' ) {
     if ( $j('.navbar').length && navBarRefresh > 0 ) {
       setInterval(getNavBar, navBarRefresh);
     }
-    // Update zmBandwidth cookie when the user makes a selection from the dropdown
-    bwClickFunction();
     // Update update reminders when the user makes a selection from the dropdown
     reminderClickFunction();
     // Manage the widget bar minimize chevron
@@ -528,7 +526,6 @@ if ( currentView != 'none' && currentView != 'login' ) {
         continue;
       }
       if ( $j('#'+key).length ) $j('#'+key).replaceWith(data[key]);
-      if ( key == 'getBandwidthHTML' ) bwClickFunction();
     }
   }
 
@@ -1091,14 +1088,6 @@ function changePreviewRate() {
   if (select) {
     setCookie('zmPreviewRate', select.value);
   }
-}
-
-function bwClickFunction() {
-  $j('.bwselect').click(function() {
-    var bwval = $j(this).data('pdsa-dropdown-val');
-    setCookie("zmBandwidth", bwval);
-    getNavBar();
-  });
 }
 
 function reminderClickFunction() {

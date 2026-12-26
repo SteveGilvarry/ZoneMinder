@@ -189,7 +189,6 @@ $GLOBALS['defaultUser'] = array(
   'Devices'   => 'Edit',
   'Snapshots' => 'Edit',
   'System'    => 'Edit',
-  'MaxBandwidth' => '',
   'HomeView'  => '',
   'MonitorIds'   => false
 );

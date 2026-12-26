@@ -4,7 +4,7 @@ ini_set('display_errors', '');
 $start_time = microtime(true);
 $connkey = sprintf('%06d', $_REQUEST['connkey'] ?? 0);
 
-define('MSG_TIMEOUT', ZM_WEB_AJAX_TIMEOUT/2);
+define('MSG_TIMEOUT', (int)ZM_WEB_AJAX_TIMEOUT/2);
 define('MSG_DATA_SIZE', 4+256);
 
 /* Failure classes reported to the client as 'reason'.  The client needs to
