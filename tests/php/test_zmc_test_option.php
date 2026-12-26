@@ -87,6 +87,31 @@ check('input it cannot read exits with 1', array($status, $output), array(1, '')
 list($status, $output, $errors) = run(['--test', '-m', '1'], ask(PASSWORD));
 check('--test does not go with a monitor', array($status, $output), array(1, ''));
 
+// Cameras make their own certificate, which nobody has signed
+if (function_exists('openssl_pkey_new') and function_exists('pcntl_fork')) {
+  $key = openssl_pkey_new(['private_key_bits'=>2048]);
+  $certificate = openssl_csr_sign(openssl_csr_new(['commonName'=>'camera'], $key), null, $key, 2);
+  openssl_x509_export($certificate, $pem);
+  openssl_pkey_export($key, $key_pem);
+  file_put_contents($dir.'/pem', $pem.$key_pem);
+  $listener = stream_socket_server('ssl://127.0.0.1:0', $errno, $errstr, STREAM_SERVER_BIND | STREAM_SERVER_LISTEN,
+    stream_context_create(['ssl'=>['local_cert'=>$dir.'/pem']]));
+  $child = pcntl_fork();
+  if (!$child) {
+    while (true) {
+      $client = @stream_socket_accept($listener, 20);
+      if (!$client) continue;
+      while (($line = fgets($client)) !== false and trim($line) !== '');
+      @fwrite($client, "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Type: video/mp4\r\nContent-Length: ".filesize($clip)."\r\n\r\n".file_get_contents($clip));
+      fclose($client);
+    }
+  }
+  list($status, $output) = run(['--test'], json_encode(['step'=>'open', 'urls'=>['https://'.stream_socket_get_name($listener, false).'/a'], 'username'=>'', 'password'=>'']));
+  check('https with a certificate the camera made itself', json_decode(explode("\n", $output)[0], true)['reason'] ?? null, '');
+  posix_kill($child, 9);
+  pcntl_waitpid($child, $status);
+}
+
 proc_terminate($camera);
 array_map('unlink', glob($dir.'/*'));
 rmdir($dir);

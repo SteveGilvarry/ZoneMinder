@@ -92,6 +92,8 @@ class ScriptedServer : public TcpServer {
         }
         const std::string answer = reply_(request);
         ::send(client, answer.data(), answer.size(), MSG_NOSIGNAL);
+        if (answer.find("Connection: close") != std::string::npos)
+          return;
       }
     }
   }
@@ -249,6 +251,37 @@ TEST_CASE("CameraTestOpen follows an HTTP redirect within the camera", "[camera_
   CameraTestStream stream = CameraTestOpen({camera.Url("http"), "", ""}, Quick());
   CHECK(stream.reason == "");
   CHECK(stream.width == 160);
+}
+
+TEST_CASE("CameraTestOpen reads a playlist from the camera only", "[camera_test]") {
+  const auto playlist = [](const std::string &segment) {
+    const std::string body = "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:5\n#EXTINF:5,\n" + segment + "\n#EXT-X-ENDLIST\n";
+    return "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Type: application/vnd.apple.mpegurl\r\nContent-Length: "
+           + std::to_string(body.size()) + "\r\n\r\n" + body;
+  };
+  ScriptedServer other([](const std::string &) { return Mp4Reply(); });
+  std::string segment;
+  ScriptedServer camera([&](const std::string &request) {
+    return request.find("GET /live") == 0 ? playlist(segment) : Mp4Reply();
+  });
+
+  SECTION("a segment on the camera") {
+    segment = "/seg.mp4";
+    CHECK(CameraTestOpen({camera.Url("http") + ".m3u8", "", ""}, Quick()).reason == "");
+  }
+  SECTION("a segment on another host") {
+    segment = "http://localhost:" + std::to_string(other.Port()) + "/seg.mp4";
+    CameraTestStream stream = CameraTestOpen({camera.Url("http") + ".m3u8", "", ""}, Quick());
+    CHECK(stream.reason == "camera_error");
+    CHECK(stream.jpeg == "");
+    CHECK(other.Count("GET") == 0);
+  }
+}
+
+TEST_CASE("CameraTestOpen takes a link with an empty query part", "[camera_test]") {
+  ScriptedServer camera(RefuseLogin);
+  CHECK(CameraTestOpen({camera.Url("rtsp") + "?b=1&", "admin", "wrong"}, Quick()).reason == "login");
+  CHECK(camera.Count("/live?b=1& RTSP") > 0);
 }
 
 namespace {

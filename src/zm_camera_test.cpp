@@ -77,21 +77,17 @@ class Input {
   // Connects as zmc does with the method set to TCP. Returns the reason it
   // failed, or "".
   std::string Open(const CameraTestLink &link) {
-    std::string url = link.url;
-    host_ = Host(url);
-    if (!link.username.empty()) {
-      try {
-        Url parsed(url);
-        parsed.user_info(link.username + ":" + link.password);
-        url = parsed.str();
-      } catch (const Url::parse_error &) {
-        // what() can hold the login, so it is not logged
-        return "address";
-      }
-    }
+    host_ = Host(link.url);
+    const std::string url = link.username.empty() ? link.url : UrlWithCredentials(link.url, link.username, link.password);
 
     AVDictionary *options = nullptr;
     SetRtspTransport(&options, link.url, "rtpRtsp");
+    // Cameras sign their own certificates. FFmpeg refuses those since version 9
+    av_dict_set(&options, "tls_verify", "0", 0);
+    // What is read over HTTP can be a playlist, or a description of a stream
+    // that is somewhere else
+    if (StartsWith(StringToLower(link.url), "http"))
+      av_dict_set(&options, "protocol_whitelist", "http,https,tcp,tls,httpproxy,crypto,data", 0);
 
     format_ = avformat_alloc_context();
     if (!format_) {
@@ -99,6 +95,9 @@ class Input {
       return "failed";
     }
     format_->interrupt_callback = {Interrupt, this};
+    format_->opaque = this;
+    open_ = format_->io_open;
+    format_->io_open = OpenPart;
     // zmc also sets AVFMT_FLAG_NOBUFFER. That throws away what was read to find
     // the streams, and the test would wait for the camera's next key frame.
     // Frees and clears format_ when it fails
@@ -161,6 +160,16 @@ class Input {
     return input->moved_ or (input->stop_ and *input->stop_) or Clock::now() >= input->deadline_;
   }
 
+  // FFmpeg calls this to open the link, and each part of a playlist
+  static int OpenPart(AVFormatContext *format, AVIOContext **io, const char *url, int flags, AVDictionary **options) {
+    Input *input = static_cast<Input *>(format->opaque);
+    if (input->Moved(url)) {
+      input->moved_ = true;
+      return AVERROR(EACCES);
+    }
+    return input->open_(format, io, url, flags, options);
+  }
+
   static std::string Host(const std::string &url) {
     try {
       return Url(url).host();
@@ -184,6 +193,7 @@ class Input {
 
   std::string host_;
   bool moved_ = false;
+  decltype(AVFormatContext::io_open) open_ = nullptr;
   AVFormatContext *format_ = nullptr;
   AVStream *video_ = nullptr;
   AVStream *audio_ = nullptr;
