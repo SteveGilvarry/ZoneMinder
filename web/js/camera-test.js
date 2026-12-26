@@ -62,8 +62,9 @@ function splitCameraAddress(text) {
 //            or 'time' (there was no time left to try). '' if there are two.
 //   small    true if the camera offered nothing of 1280 or more
 //   gap      the most frames between key frames
-// or, for a recorder, to {reason: '', cameras: [{source, name, picture}],
-// missing}. missing is how many more cameras it has that there was no time to
+//   streams  every stream that was opened, for the person to pick from
+// or, for a recorder, to {reason: '', cameras: [{source, name, picture,
+// links}], missing}. missing is how many more cameras it has that there was no time to
 // list. Call it again with the source that the person picks.
 //
 // post(fields, signal) sends one request and returns a promise of the reply.
@@ -164,6 +165,7 @@ async function testCamera({address, username = '', password = '', source = null,
       source: wanted,
       name: links.find((link) => link.source === wanted).name,
       picture: (opened.find((stream) => stream.source === wanted) || {}).picture || '',
+      links: links.filter((link) => link.source === wanted).map((link) => link.url),
     }))};
   }
 
@@ -209,7 +211,7 @@ async function testCamera({address, username = '', password = '', source = null,
       if (choice.ask || choice.reason) return {reason: 'failed'}; // links of one source only get here
       const {record, small} = choice;
       const motion = alone === 'hold' ? record : choice.motion;
-      const result = {reason: '', record, motion, small, gap: 0, alone: motion === record ? alone : ''};
+      const result = {reason: '', record, motion, small, gap: 0, alone: motion === record ? alone : '', streams: opened};
 
       onStep({step: 'hold', state: 'run'});
       const urls = motion === record ? [record.url] : [record.url, motion.url];
@@ -241,6 +243,15 @@ async function testCamera({address, username = '', password = '', source = null,
   }
 }
 
+// Holds the streams that the person picked open together. They may be the same
+// one. Resolves to {reason, gap}: '' if they will do, 'hold' if they do not
+// stay up together, or 'view' if they show different things.
+async function testPair({record, motion, username, password, post, signal}) {
+  const urls = motion === record ? [record.url] : [record.url, motion.url];
+  const held = await post({step: 'hold', urls, username, password}, signal);
+  return {reason: held.reason ? 'hold' : held.view === 'different' ? 'view' : '', gap: held.key_frame_gap || 0};
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {splitCameraAddress, testCamera};
+  module.exports = {splitCameraAddress, testCamera, testPair};
 }

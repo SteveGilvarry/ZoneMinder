@@ -8,7 +8,7 @@
 const assert = require('assert');
 const {chooseStreams} = require('../../web/js/stream-rule.js');
 global.chooseStreams = chooseStreams;
-const {splitCameraAddress, testCamera} = require('../../web/js/camera-test.js');
+const {splitCameraAddress, testCamera, testPair} = require('../../web/js/camera-test.js');
 
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
@@ -230,8 +230,8 @@ test('a recorder: the small stream of each camera, four at a time', async () => 
   assert.strictEqual(camera.most, 4);
   assert.strictEqual(camera.log.filter((line) => line.includes('main')).length, 0);
   assert.strictEqual(result.cameras.length, 9);
-  assert.deepStrictEqual(result.cameras[1], {source: 2, name: 'Camera 2', picture: 'data:640'});
-  assert.deepStrictEqual(result.cameras[8], {source: 9, name: 'Camera 9', picture: ''});
+  assert.deepStrictEqual(result.cameras[1], {source: 2, name: 'Camera 2', picture: 'data:640', links: ['rtsp://cam/2main', 'rtsp://cam/2sub']});
+  assert.deepStrictEqual(result.cameras[8], {source: 9, name: 'Camera 9', picture: '', links: ['rtsp://cam/9main', 'rtsp://cam/9sub']});
 });
 
 test('a recorder that refuses the login gets one try', async () => {
@@ -302,6 +302,37 @@ test('time up with a picture in hand', async () => {
 test('time up without one', async () => {
   const camera = makeCamera({links: [link('/slow')], streams: {'/slow': good(640, 360, {delay: 5000})}});
   assert.strictEqual((await camera.test({limit: 40})).reason, 'no_picture');
+});
+
+test('every stream that was opened is in the result', async () => {
+  const camera = makeCamera({links: [link('/main'), link('/bad'), link('/sub')],
+    streams: {'/main': good(3840, 2160), '/bad': {reason: 'no_picture'}, '/sub': good(640, 360)}});
+  const result = await camera.test();
+  assert.deepStrictEqual(result.streams.map((stream) => path(stream.url) + stream.reason), ['/main', '/badno_picture', '/sub']);
+});
+
+// Two that the person picked
+const pair = async (options, picked = ['/main', '/sub']) => {
+  const camera = makeCamera({links: [], ...options});
+  const [record, motion] = picked.map((name) => ({url: 'rtsp://cam' + name, width: 640, height: 360}));
+  const result = await testPair({record, motion: picked[0] === picked[1] ? record : motion, username: 'admin', password: PASSWORD, signal: new AbortController().signal,
+    post: camera.post});
+  return [camera, result];
+};
+test('a picked pair is held together, with the login', async () => {
+  const [camera, result] = await pair({});
+  assert.deepStrictEqual(result, {reason: '', gap: 30});
+  assert.deepStrictEqual(camera.sent, [{step: 'hold', urls: ['rtsp://cam/main', 'rtsp://cam/sub'], username: 'admin', password: PASSWORD}]);
+});
+test('one stream picked for both jobs', async () => {
+  const [camera] = await pair({}, ['/main', '/main']);
+  assert.deepStrictEqual(camera.log, ['hold /main']);
+});
+test('a picked pair that shows different things', async () => {
+  assert.strictEqual((await pair({hold: () => ({view: 'different'})}))[1].reason, 'view');
+});
+test('a picked pair that does not stay up together', async () => {
+  assert.strictEqual((await pair({hold: () => ({reason: 'no_answer', failed: 1})}))[1].reason, 'hold');
 });
 
 test('Stop', async () => {
