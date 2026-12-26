@@ -51,6 +51,7 @@ namespace {
     array('Name' => 'ZM_TEXT', 'Value' => 'old', 'Type' => 'string', 'DefaultValue' => 'old', 'Requires' => '', 'System' => 0, 'Readonly' => 0),
     array('Name' => 'ZM_COUNT', 'Value' => '5', 'Type' => 'integer', 'DefaultValue' => '5', 'Requires' => '', 'System' => 0, 'Readonly' => 0),
     array('Name' => 'ZM_FLAG', 'Value' => '1', 'Type' => 'boolean', 'DefaultValue' => '1', 'Requires' => '', 'System' => 0, 'Readonly' => 0),
+    array('Name' => 'ZM_NEEDS_FLAG', 'Value' => '1', 'Type' => 'boolean', 'DefaultValue' => '1', 'Requires' => 'ZM_FLAG=1', 'System' => 0, 'Readonly' => 0),
   );
   $GLOBALS['queries'] = array();
   function canEdit($a) { return true; }
@@ -107,6 +108,10 @@ namespace {
     array('ok', array()));
   check('a checkbox that was not sent is left alone', save_options(array('ZM_TEXT' => 'old', 'ZM_COUNT' => '5')),
     array('ok', array()));
+  check('a checkbox whose requirement is met is saved as 0',
+    save_options(array('ZM_FLAG' => '1', 'ZM_NEEDS_FLAG' => '0')), array('ok', array(array(0, 'ZM_NEEDS_FLAG'))));
+  check('a checkbox whose requirement is not met is left alone',
+    save_options(array('ZM_FLAG' => '0', 'ZM_NEEDS_FLAG' => '0')), array('ok', array(array(0, 'ZM_FLAG'))));
   check('a form with no options changes nothing', save_options(array()), array('ok', array()));
 
   echo "a list is refused\n";
