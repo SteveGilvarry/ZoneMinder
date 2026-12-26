@@ -25,6 +25,8 @@
 // The usual links of each brand, main stream then small. {c} is the channel,
 // {cc} the channel with two digits. A brand with two forms has two entries.
 // Port 0 is the default. Names are what the camera gives as its manufacturer.
+// Hikvision stays first: when the brand is not known they are tried in this
+// order, and its cameras answer any path at all with their main stream.
 const CAMERA_TEST_BRANDS = [
   'hikvision' => ['names'=>['hikvision'], 'port'=>0,
     'paths'=>['/Streaming/Channels/{c}01', '/Streaming/Channels/{c}02']],

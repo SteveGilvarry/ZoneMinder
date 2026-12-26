@@ -61,6 +61,7 @@ check('Hikvision, channel 2', $links, array(
   array('url'=>'rtsp://cam.lan/Streaming/Channels/202', 'source'=>2, 'name'=>'', 'width'=>0, 'height'=>0, 'from'=>'brand', 'brand'=>'hikvision')));
 check('the port that was typed', urls(cameraTestBrandLinks('[fd12::20]:8554', 'TP-Link', 1)),
   array('rtsp://[fd12::20]:8554/stream1', 'rtsp://[fd12::20]:8554/stream2'));
+check('Hikvision, whose cameras answer any path, is tried first', cameraTestBrandLinks('cam', '', 1)[0]['brand'], 'hikvision');
 check('Amcrest is Dahua', urls(cameraTestBrandLinks('cam', 'Amcrest', 1)),
   array('rtsp://cam/cam/realmonitor?channel=1&subtype=0', 'rtsp://cam/cam/realmonitor?channel=1&subtype=1'));
 check('Reolink, both forms', urls(cameraTestBrandLinks('cam', 'Reolink', 3)),
