@@ -73,6 +73,8 @@ sub profile {
 sub answer {
   my ($camera, $request, $body, $port) = @_;
   return (200, $$camera{raw}) if defined $$camera{raw};
+  return (403, '<html>Forbidden</html>') if $$camera{http_403} and $body =~ /UsernameToken/;
+  return (200, '<html>What?</html>') if $$camera{not_soap} and $body =~ /UsernameToken/;
   my $clock = time() + ($$camera{clock} // 0);
   if ($body =~ /GetSystemDateAndTime/) {
     return (400, fault('NotAuthorized', 'no')) if $$camera{no_clock};
@@ -100,6 +102,9 @@ sub answer {
     .($$camera{media} // "http://127.0.0.1:$port/onvif/Media").'</tt:XAddr></tt:Media></tds:Capabilities></tds:GetCapabilitiesResponse>'))
     if $body =~ /GetCapabilities/;
   return (404, 'nothing here') if $request !~ m{^POST /onvif/Media };
+  return (200, envelope('<trt:GetProfilesResponse xmlns:trt="m">'.join('', @{$$camera{profiles}}).'</trt:GetProfilesResponse>'))
+    if $$camera{profiles} and $body =~ /GetProfiles/;
+  select(undef, undef, undef, $$camera{slow}) if $$camera{slow} and $body =~ /GetStreamUri/;
   return (200, envelope('<trt:GetProfilesResponse xmlns:trt="m">'.profile('P1', 'VS1', 3840, 2160).profile('P2', 'VS1', 640, 360)
     .profile('P3', 'VS2', 0, 0).profile('P4', 'VS2', 320, 240).'</trt:GetProfilesResponse>')) if $body =~ /GetProfiles/;
   if ($body =~ /GetStreamUri/) {
@@ -114,7 +119,7 @@ sub answer {
 # Runs the command against a camera. Returns the reply, the requests and
 # everything it printed.
 sub run {
-  my ($camera, $username, $password) = @_;
+  my ($camera, $username, $password, %more) = @_;
   my $listener = IO::Socket::INET->new(Listen => 5, LocalAddr => '127.0.0.1', Proto => 'tcp') or die "listen: $!";
   my $port = $listener->sockport();
   my $log = "$dir/requests";
@@ -141,7 +146,7 @@ sub run {
   }
   close($listener);
   open(my $in, '>', "$dir/stdin");
-  print $in encode_json({ username => $username, password => $password });
+  print $in encode_json({ username => $username, password => $password, %more });
   close($in);
   my $out = qx($^X -I$dir/stubs -I$root/scripts/ZoneMinder/lib $script streams http://127.0.0.1:$port/onvif/device_service < $dir/stdin 2>$dir/stderr);
   kill('KILL', $pid);
@@ -159,7 +164,9 @@ my @streams = @{$$ran{reply}{streams} // []};
 check('it works', $$ran{reply}{reason}, '');
 check('the manufacturer', $$ran{reply}{manufacturer}, 'HIKVISION');
 check('streams in the order of the camera, without the one that has no address',
-  join(' ', map { "$$_{source}:$$_{width}x$$_{height}" } @streams), 'VS1:3840x2160 VS1:640x360 VS2:0x0');
+  join(' ', map { "$$_{source}:$$_{width}x$$_{height}" } @streams), '1:3840x2160 1:640x360 2:0x0');
+check('how many cameras', $$ran{reply}{sources}, 2);
+check('a source is a number in the JSON, not text', scalar(() = $$ran{output} =~ /"source":\d/g), 3);
 check('the address, decoded', $streams[0]{url}, 'rtsp://192.168.0.64:554/P1?a=1&b=2');
 check('the name, decoded', $streams[0]{name}, 'Name & P1');
 check('an address asked for in the old spelling', $streams[1]{url}, 'rtsp://192.168.0.64:554/P2?a=1&b=2');
@@ -181,6 +188,11 @@ for my $http_401 (0, 1) {
   check("it is tried once, refused by $how", logins($ran), 1);
   check("and it is not printed, refused by $how", index($$ran{output}, 'wrong-Pa55'), -1);
 }
+$ran = run({ http_403 => 1 }, $USER, 'wrong-Pa55');
+check('a wrong password, refused by a bare HTTP 403', $$ran{reply}{reason}.' '.logins($ran), 'login 1');
+$ran = run({ not_soap => 1 }, $USER, $PASS);
+check('no second login after a reply that is not ONVIF', $$ran{reply}{reason}.' '.logins($ran), 'not_found 1');
+
 $ran = run({}, '', '');
 check('no login given', $$ran{reply}{reason}, 'login');
 
@@ -192,6 +204,22 @@ check('something that is not ONVIF', $$ran{reply}{reason}, 'not_found');
 check('gets no login', logins($ran), 0);
 $ran = run({ raw => '' }, $USER, $PASS);
 check('an empty reply', $$ran{reply}{reason}, 'not_found');
+
+# A profile that names no source is not another camera
+sub sources { return join(' ', map { ($$_{source} // 'none').':'.$$_{width} } @{$_[0]{reply}{streams} // []}) }
+(my $nameless = profile('P5', '', 640, 480)) =~ s{<tt:VideoSourceConfiguration.*?</tt:VideoSourceConfiguration>}{};
+$ran = run({ profiles => [profile('P1', 'VS1', 1920, 1080), $nameless] }, $USER, $PASS);
+check('a profile without a source', sources($ran).' of '.($$ran{reply}{sources} // ''), '1:1920 none:640 of 1');
+
+# A recorder: 8 cameras of two streams, large first, and 0.2 s for each address
+my @recorder = map { (profile("L$_", "VS$_", 3840, 2160), profile("S$_", "VS$_", 640, 360)) } 1 .. 8;
+$ran = run({ profiles => \@recorder, slow => 0.2 }, $USER, $PASS, seconds => 2.5);
+check('out of time: the small stream of every camera, in order',
+  sources($ran) =~ /^(?:\d:3840 )?1:640 (?:\d:3840 )?2:640 (?:\d:3840 )?3:640 (?:\d:3840 )?4:640 (?:\d:3840 )?5:640 (?:\d:3840 )?6:640 (?:\d:3840 )?7:640 (?:\d:3840 )?8:640$/ ? 'yes' : sources($ran), 'yes');
+check('and no failure', $$ran{reply}{reason}.$$ran{reply}{sources}, '8');
+$ran = run({ profiles => \@recorder }, $USER, $PASS, source => 7);
+check('only the camera that was picked', sources($ran).' of '.($$ran{reply}{sources} // ''), '7:3840 7:640 of 8');
+check('without asking for the others', scalar(grep { $$_{body} =~ /GetStreamUri/ } @{$$ran{requests}}), 2);
 
 {
   my $free = IO::Socket::INET->new(Listen => 1, LocalAddr => '127.0.0.1');

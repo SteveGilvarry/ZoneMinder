@@ -4,10 +4,12 @@
 // that the page can show progress and stop the step that is running. They are
 // POST requests with username, password and step:
 //
-//   find  host, with port and url (a link that was pasted) if given.
+//   find  host, with port, url (a link that was pasted) and source (one camera
+//         of a recorder) if given.
 //         Lists the links to try: [{url, source, name, width, height, from,
 //         brand}]. Links with the same source show the same view. It is null
-//         when that is not known.
+//         when that is not known. sources is how many cameras there are, which
+//         can be more than there was time to list.
 //   open  url. Opens one stream and says what it sends, with a picture.
 //   hold  urls, one or two. Keeps them open together for 10 seconds.
 //
@@ -33,14 +35,14 @@ if (!canCreate('Monitors') or $user->unviewableMonitorIds()) {
   ajaxError('Testing a camera requires permission to add monitors', HTTP_STATUS_FORBIDDEN);
 }
 
-foreach (['step', 'username', 'password', 'host', 'port', 'url'] as $name) {
+foreach (['step', 'username', 'password', 'host', 'port', 'url', 'source'] as $name) {
   if (isset($_POST[$name]) and !is_string($_POST[$name])) ajaxError("Invalid $name", HTTP_STATUS_BAD_REQUEST);
 }
 
 // Requests for one session wait for each other while it is open
 if (session_status() == PHP_SESSION_ACTIVE) session_write_close();
 
-// A step can take 25 seconds. A space sent now and then finds out whether the
+// A step can take 32 seconds. A space sent now and then finds out whether the
 // browser is still there, and JSON may start with spaces. That needs every
 // buffer out of the way.
 ignore_user_abort(true);
@@ -49,9 +51,13 @@ set_time_limit(60);
 while (ob_get_level()) ob_end_clean();
 header('Content-Type: application/json');
 header('X-Accel-Buffering: no');
+// Keeps Apache from compressing it, which would hold the spaces back
+header('Content-Encoding: none');
 
+// Behind a web server with a buffer of its own, such as Apache with php-fpm,
+// PHP finds out only once that is full. It is 8 kB there.
 function cameraTestWaiting(): bool {
-  echo ' ';
+  echo str_repeat(' ', 8192);
   flush();
   return !connection_aborted();
 }
@@ -69,7 +75,9 @@ function cameraTestZmc(string $step, array $urls): array {
 
   $input = json_encode(['step'=>$step, 'urls'=>$checked, 'username'=>$_POST['username'] ?? '', 'password'=>$_POST['password'] ?? '']);
   if ($input === false) return [['reason'=>'login'], ''];  // not text, so not a login either
-  $ran = cameraTestRun([ZM_PATH_BIN.'/zmc', '--test'], $input, 25, 'cameraTestWaiting');
+  // open takes 20 seconds at most. hold does too until every stream has
+  // started, and keeps them for 10 more.
+  $ran = cameraTestRun([ZM_PATH_BIN.'/zmc', '--test'], $input, $step == 'hold' ? 32 : 25, 'cameraTestWaiting');
   $parts = explode("\n", $ran['output'], 2);
   $reply = $ran['ok'] ? json_decode($parts[0], true) : null;
   if (!is_array($reply) or !isset($reply['reason'])) return [['reason'=>'failed'], ''];
@@ -86,23 +94,27 @@ function cameraTestOpen(string $url): array {
 }
 
 // Asks for the ONVIF streams on each port until one answers as a camera
-function cameraTestOnvif(string $ip, array $ports, float $end): array {
-  $input = json_encode(['username'=>$_POST['username'] ?? '', 'password'=>$_POST['password'] ?? '']);
+function cameraTestOnvif(string $ip, array $ports, float $end, int $source): array {
+  $input = ['username'=>$_POST['username'] ?? '', 'password'=>$_POST['password'] ?? ''];
+  if ($source) $input['source'] = $source;
   $address = strpos($ip, ':') !== false ? '['.$ip.']' : $ip;
   foreach ($ports as $port) {
     $left = $end - microtime(true);
-    if ($left <= 0 or $input === false) break;
+    if ($left <= 1) break;
+    // It lists what it has when its time is up, a little before it is ended
+    $json = json_encode($input + ['seconds'=>round($left - 1, 1)]);
+    if ($json === false) break;
     $ran = cameraTestRun([ZM_PATH_BIN.'/zmonvif-probe.pl', 'streams', "http://$address:$port/onvif/device_service"],
-      $input, $left, 'cameraTestWaiting');
+      $json, $left, 'cameraTestWaiting');
     $reply = $ran['ok'] ? json_decode($ran['output'], true) : null;
     if (is_array($reply) and in_array($reply['reason'] ?? null, ['', 'login'], true)) return $reply;
   }
-  return ['reason'=>'none', 'manufacturer'=>'', 'streams'=>[]];
+  return ['reason'=>'none', 'manufacturer'=>'', 'sources'=>0, 'streams'=>[]];
 }
 
-function cameraTestFind(string $host, int $port, string $pasted): array {
+function cameraTestFind(string $host, int $port, string $pasted, int $wanted): array {
   $end = microtime(true) + 10;
-  $result = ['reason'=>'', 'onvif'=>'none', 'there'=>false, 'links'=>[]];
+  $result = ['reason'=>'', 'onvif'=>'none', 'there'=>false, 'sources'=>0, 'links'=>[]];
   $ip = cameraTestResolve($host);
   if ($ip === '') return ['reason'=>'no_answer'] + $result;
   if ($ip === null or ($pasted !== '' and cameraTestUrl($pasted, $ip) === null)) return ['reason'=>'address'] + $result;
@@ -136,15 +148,14 @@ function cameraTestFind(string $host, int $port, string $pasted): array {
     }
   }
 
-  $onvif = cameraTestOnvif($ip, array_values(array_intersect($webPorts, $open)), $end);
+  $onvif = cameraTestOnvif($ip, array_values(array_intersect($webPorts, $open)), $end, $wanted);
   $result['onvif'] = $onvif['reason'] === '' ? 'ok' : $onvif['reason'];
-  // Numbered in the order the camera lists them, as recorders number channels
-  $sources = array_values(array_unique(array_column($onvif['streams'], 'source')));
+  $result['sources'] = (int)($onvif['sources'] ?? 0);
   $links = [];
   foreach ($onvif['streams'] as $stream) {
     $links[] = [
       'url' => cameraTestTypedHost((string)$stream['url'], $host),
-      'source' => array_search($stream['source'], $sources, true) + 1,
+      'source' => isset($stream['source']) ? (int)$stream['source'] : null,
       'name' => (string)$stream['name'],
       'width' => (int)$stream['width'],
       'height' => (int)$stream['height'],
@@ -159,7 +170,7 @@ function cameraTestFind(string $host, int $port, string $pasted): array {
     foreach ($links as $link) {
       if ($path($link['url']) === $path($pasted)) $source = $link['source'];
     }
-    if ($source === null and count($sources) == 1) $source = 1;
+    if ($source === null and $result['sources'] == 1) $source = 1;
     $result['links'][0]['source'] = $source;
     foreach ($links as $link) {
       if ($link['source'] === $source and $path($link['url']) !== $path($pasted)) $add($link);
@@ -170,7 +181,7 @@ function cameraTestFind(string $host, int $port, string $pasted): array {
   array_map($add, $links);
   // With several sources the usual links are left out: their channel numbers
   // may not be in the order of the sources, and the wrong camera would be added.
-  if (count($sources) <= 1) {
+  if ($result['sources'] <= 1) {
     // On the port the camera says, if it did
     if ($links and preg_match('#^[a-z]+://([^/?\#]+)#i', $links[0]['url'], $matches)) $videoHost = $matches[1];
     $usual = $onvif['manufacturer'] !== '' ? cameraTestBrandLinks($videoHost, $onvif['manufacturer'], 1) : [];
@@ -182,7 +193,8 @@ function cameraTestFind(string $host, int $port, string $pasted): array {
 
 switch ($_POST['step'] ?? '') {
 case 'find':
-  $response = cameraTestFind($_POST['host'] ?? '', (int)($_POST['port'] ?? 0), $_POST['url'] ?? '');
+  $response = cameraTestFind($_POST['host'] ?? '', (int)($_POST['port'] ?? 0), $_POST['url'] ?? '',
+    (int)($_POST['source'] ?? 0));
   break;
 case 'open':
   $response = cameraTestOpen($_POST['url'] ?? '');

@@ -41,6 +41,7 @@ use HTTP::Request;
 use LWP::UserAgent;
 use MIME::Base64 qw(encode_base64);
 use POSIX qw(strftime);
+use Time::HiRes qw(time);
 use Time::Local qw(timegm);
 use URI;
 use XML::LibXML;
@@ -53,29 +54,38 @@ use constant MEDIA => 'http://www.onvif.org/ver10/media/wsdl';
 use constant SCHEMA => 'http://www.onvif.org/ver10/schema';
 use constant WSS => 'http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-';
 
-# Returns { reason, manufacturer, streams }. reason is '' when there is a list,
+# Options: seconds, how long it may take, and source, to list the streams of
+# that one only.
+#
+# Returns { reason, manufacturer, sources, streams }. reason is '' when there is a list,
 # or one of:
 #   no_answer  nothing at that address, or it stopped answering
 #   not_found  it answered, but not as an ONVIF camera does
 #   login      it refused the login
-# Each stream is { url, source, name, width, height }. source is the token of
-# the lens or recorder channel. The size is what the camera claims, 0 if it
-# does not say.
+# Each stream is { url, source, name, width, height }. source is the number of
+# the lens or recorder channel, in the order the camera lists them, or undef if
+# the camera does not say. sources is how many there are. The size is what the
+# camera claims, 0 if it does not say.
+#
+# A recorder needs a request for each stream. When the time is up the list holds
+# what there was time for, and the small stream of each source comes first.
 sub list {
-  my ($url, $username, $password) = @_;
+  my ($url, $username, $password, %options) = @_;
   my $self = {
     username => $username // '',
     password => $password // '',
     offset => 0,
+    end => time() + ($options{seconds} // 60),
+    source => $options{source},
     ua => LWP::UserAgent->new(
       timeout => TIMEOUT,
       max_size => MAX_REPLY,
-      max_redirect => 0,
+      requests_redirectable => [],
       # Cameras sign their own certificates
       ssl_opts => { verify_hostname => 0, SSL_verify_mode => 0 },
     ),
   };
-  my $result = { reason => '', manufacturer => '', streams => [] };
+  my $result = { reason => '', manufacturer => '', sources => 0, streams => [] };
 
   my ($reason, $reply) = _call($self, $url, '<GetSystemDateAndTime xmlns="'.DEVICE.'"/>');
   # Any SOAP reply shows that this is a camera. Some want a login even for the time.
@@ -91,13 +101,13 @@ sub list {
   ($reason, $reply) = _call($self, $url, '<GetDeviceInformation xmlns="'.DEVICE.'"/>');
   $$result{manufacturer} = _text($reply, 'Manufacturer') if !$reason;
 
-  if ($reason ne 'login' and $reason ne 'no_answer') {
+  # A fault may only mean that it does not have this request
+  if (!$reason or $reason eq 'fault') {
     ($reason, $reply) = _call($self, $url, '<GetCapabilities xmlns="'.DEVICE.'"><Category>Media</Category></GetCapabilities>');
     my $media = $reason ? '' : _text($reply, 'Media', 'XAddr');
     if (!$reason) {
       $reason = $media ? '' : 'not_found';
-      ($reason, my $streams) = _streams($self, _at_host($media, $url)) if $media;
-      $$result{streams} = $streams // [];
+      ($reason, @$result{'streams', 'sources'}) = _streams($self, _at_host($media, $url)) if $media;
     }
   }
   $$result{reason} = $reason eq 'fault' ? 'not_found' : $reason;
@@ -107,34 +117,54 @@ sub list {
 sub _streams {
   my ($self, $media) = @_;
   my ($reason, $reply) = _call($self, $media, '<GetProfiles xmlns="'.MEDIA.'"/>');
-  return ($reason, []) if $reason;
+  return ($reason, [], 0) if $reason;
 
-  my @streams;
+  my (@streams, %number, %smallest);
   foreach my $profile (_nodes($reply, 'Profiles')) {
-    my $token = $profile->getAttribute('token') // '';
-    my $uri = '';
-    # The ONVIF documents spell it both ways
-    foreach my $type ('RTP-Unicast', 'RTP_unicast') {
-      ($reason, my $answer) = _call($self, $media, '<GetStreamUri xmlns="'.MEDIA.'"><StreamSetup>'
-        .'<Stream xmlns="'.SCHEMA.'">'.$type.'</Stream>'
-        .'<Transport xmlns="'.SCHEMA.'"><Protocol>RTSP</Protocol></Transport>'
-        .'</StreamSetup><ProfileToken>'._escape($token).'</ProfileToken></GetStreamUri>');
-      return ($reason, \@streams) if $reason eq 'no_answer';
-      $uri = $reason ? '' : _text($answer, 'MediaUri', 'Uri');
-      last if $uri ne '';
-    }
-    next if $uri eq '';
+    my $token = _text($profile, 'VideoSourceConfiguration', 'SourceToken');
+    my $known = keys %number;
+    $number{$token} //= $known + 1 if $token ne '';
     # A main stream in a codec this version of ONVIF does not know has no
     # VideoEncoderConfiguration, but it is there to be opened.
     push @streams, {
-      url => $uri,
-      source => _text($profile, 'VideoSourceConfiguration', 'SourceToken'),
+      token => $profile->getAttribute('token') // '',
+      source => $number{$token},
       name => _text($profile, 'Name'),
       width => _number(_text($profile, 'VideoEncoderConfiguration', 'Resolution', 'Width')),
       height => _number(_text($profile, 'VideoEncoderConfiguration', 'Resolution', 'Height')),
     };
   }
-  return ('', \@streams);
+  if ($$self{source}) {
+    @streams = grep { !defined $$_{source} or $$_{source} == $$self{source} } @streams;
+  }
+
+  my $size = sub { my $stream = shift; return $$stream{width} * $$stream{height} || 9e9 };
+  foreach my $stream (@streams) {
+    my $source = $$stream{source} // '';
+    $smallest{$source} = $stream if !$smallest{$source} or $size->($stream) < $size->($smallest{$source});
+  }
+  my @first = grep { $smallest{$$_{source} // ''} == $_ } @streams;
+  my @then = grep { $smallest{$$_{source} // ''} != $_ } @streams;
+  foreach my $stream (@first, @then) {
+    # The ONVIF documents spell it both ways
+    foreach my $type ('RTP-Unicast', 'RTP_unicast') {
+      ($reason, my $answer) = _call($self, $media, '<GetStreamUri xmlns="'.MEDIA.'"><StreamSetup>'
+        .'<Stream xmlns="'.SCHEMA.'">'.$type.'</Stream>'
+        .'<Transport xmlns="'.SCHEMA.'"><Protocol>RTSP</Protocol></Transport>'
+        .'</StreamSetup><ProfileToken>'._escape($$stream{token}).'</ProfileToken></GetStreamUri>');
+      last if $reason eq 'no_answer';
+      $$stream{url} = $reason ? '' : _text($answer, 'MediaUri', 'Uri');
+      last if $$stream{url} ne '';
+    }
+    last if $reason eq 'no_answer';
+  }
+  @streams = grep { ($$_{url} // '') ne '' } @streams;
+  foreach my $stream (@streams) {
+    delete $$stream{token};
+    # Use as a hash key can make it text, and JSON shows the difference
+    $$stream{source} += 0 if defined $$stream{source};
+  }
+  return (($reason eq 'no_answer' and !@streams) ? $reason : '', \@streams, scalar keys %number);
 }
 
 # Sends one request. Returns a reason and the reply's Body. The reason is '',
@@ -148,10 +178,13 @@ sub _call {
   utf8::encode($message) if utf8::is_utf8($message);
   $request->content($message);
 
+  my $left = $$self{end} - time();
+  return ('no_answer') if $left <= 0;
+  $$self{ua}->timeout($left < TIMEOUT ? $left : TIMEOUT);
   my $response = $$self{ua}->request($request);
   # LWP makes up a reply itself when it could not connect or gave up waiting
   return ('no_answer') if ($response->header('Client-Warning') // '') eq 'Internal response';
-  return ('login') if $response->code() == 401;
+  return ('login') if $response->code() == 401 or ($$self{login} and $response->code() == 403);
 
   my $document = eval {
     XML::LibXML->new(no_network => 1, load_ext_dtd => 0, expand_entities => 0, huge => 0)

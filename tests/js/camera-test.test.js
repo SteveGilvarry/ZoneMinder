@@ -28,6 +28,10 @@ const addresses = {
   'rtsp://admin:p/s?s#@10.0.0.5/a': ['10.0.0.5', 0, 'rtsp://10.0.0.5/a', 'admin', 'p/s?s#'],
   'rtsp://admin:50%@10.0.0.5/a': ['10.0.0.5', 0, 'rtsp://10.0.0.5/a', 'admin', '50%'],
   'rtsp://admin:a:b@10.0.0.5/a': ['10.0.0.5', 0, 'rtsp://10.0.0.5/a', 'admin', 'a:b'],
+  'rtsp://admin:P@ss#2024@192.168.1.5/s1': ['192.168.1.5', 0, 'rtsp://192.168.1.5/s1', 'admin', 'P@ss#2024'],
+  'rtsp://admin:12/34@192.168.1.5/s1': ['192.168.1.5', 0, 'rtsp://192.168.1.5/s1', 'admin', '12/34'],
+  'rtsp://admin:12/34@cam.lan/s1': ['cam.lan', 0, 'rtsp://cam.lan/s1', 'admin', '12/34'],
+  'rtsp://10.0.0.5/a?mail=x@y.com': ['10.0.0.5', 0, 'rtsp://10.0.0.5/a?mail=x@y.com', '', ''],
   'rtsp://10.0.0.5/a?user=x@y': ['10.0.0.5', 0, 'rtsp://10.0.0.5/a?user=x@y', '', ''],
   'RTSP://[fd12::20]:554/a': ['fd12::20', 554, 'rtsp://[fd12::20]:554/a', '', ''],
   'admin:secret@10.0.0.5': ['10.0.0.5', 0, '', 'admin', 'secret'],
@@ -99,7 +103,7 @@ test('two streams: recorded, used for motion, and held together', async () => {
   assert.strictEqual(result.motion.url, 'rtsp://cam/sub');
   assert.deepStrictEqual([result.small, result.alone, result.gap], [false, '', 30]);
   assert.deepStrictEqual(camera.log, ['find', 'open /main', 'open /sub', 'hold /main /sub']);
-  assert.deepStrictEqual(camera.sent[0], {step: 'find', host: 'cam', port: 0, url: '', username: 'admin', password: PASSWORD});
+  assert.deepStrictEqual(camera.sent[0], {step: 'find', host: 'cam', port: 0, url: '', source: '', username: 'admin', password: PASSWORD});
 });
 
 test('one stream does both jobs', async () => {
@@ -237,12 +241,30 @@ test('a recorder that refuses the login gets one try', async () => {
   assert.deepStrictEqual(camera.log, ['find', 'open /1']);
 });
 
+test('a stream that names no source is not another camera', async () => {
+  const camera = makeCamera({links: [link('/main'), link('/sub', null)], streams: {'/main': good(1920, 1080), '/sub': good(640, 360)}});
+  const result = await camera.test();
+  assert.deepStrictEqual([result.cameras, path(result.record.url), path(result.motion.url)], [undefined, '/main', '/sub']);
+  const picked = await camera.test({source: 1});
+  assert.strictEqual(path(picked.motion.url), '/sub');
+});
+test('cameras of a recorder that there was no time to list', async () => {
+  const camera = makeCamera({links: [link('/1', 1), link('/2', 2)], find: {sources: 16}, streams: {'/1': good(640, 360), '/2': good(640, 360)}});
+  const result = await camera.test();
+  assert.deepStrictEqual([result.cameras.length, result.missing], [2, 14]);
+});
+test('a recorder of which only one camera was listed in time is still one', async () => {
+  const camera = makeCamera({links: [link('/1', 1)], find: {sources: 16}, streams: {'/1': good(640, 360)}});
+  assert.strictEqual((await camera.test()).cameras.length, 1);
+});
+
 test('the camera picked from a recorder', async () => {
   const camera = makeCamera({links: [link('/1main', 1), link('/2main', 2), link('/2sub', 2)],
     streams: {'/1main': good(3840, 2160), '/2main': good(1920, 1080), '/2sub': good(640, 360)}});
   const result = await camera.test({source: 2});
   assert.deepStrictEqual([path(result.record.url), path(result.motion.url)], ['/2main', '/2sub']);
   assert.ok(!camera.log.includes('open /1main'));
+  assert.strictEqual(camera.sent[0].source, '2');
 });
 
 test('a small stream of another view is passed over', async () => {

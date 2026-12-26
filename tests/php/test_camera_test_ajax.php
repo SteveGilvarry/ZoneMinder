@@ -185,18 +185,41 @@ check('hold with no list', ask(['step'=>'hold', 'urls'=>'x']), ['status'=>400]);
 check('hold with three', ask(['step'=>'hold', 'urls'=>[$url, $url, $url]]), ['status'=>400]);
 
 // Two at once in one session, which PHP does one after the other if the
-// session is left open
+// session is left open. PHP's web server sometimes gives both to one of its
+// workers, so there are a few attempts.
 plan(['zmc'=>$opened, 'sleep'=>1]);
-@unlink("$dir/calls");
-$multi = curl_multi_init();
-$both = [];
-foreach ([1, 2] as $i) {
-  $both[$i] = request(['step'=>'open', 'url'=>$url, 'username'=>'admin', 'password'=>PASSWORD, '__csrf_magic'=>$token]);
-  curl_multi_add_handle($multi, $both[$i]);
+$together = false;
+for ($attempt = 0; $attempt < 5 and !$together; $attempt++) {
+  @unlink("$dir/calls");
+  $multi = curl_multi_init();
+  $both = [];
+  foreach ([1, 2] as $i) {
+    $both[$i] = request(['step'=>'open', 'url'=>$url, 'username'=>'admin', 'password'=>PASSWORD, '__csrf_magic'=>$token]);
+    curl_multi_add_handle($multi, $both[$i]);
+  }
+  do { curl_multi_exec($multi, $running); curl_multi_select($multi, 0.1); } while ($running);
+  $calls = calls();
+  $together = count($calls) == 2 && abs($calls[0][4] - $calls[1][4]) < 0.9;
 }
+check('two requests run at the same time', $together, true);
+
+// hold takes 20 seconds to start at most, and then 10
+plan(['zmc'=>$held, 'sleep'=>27]);
+$slow = request(['step'=>'hold', 'urls'=>[$url], 'username'=>'admin', 'password'=>PASSWORD, '__csrf_magic'=>$token]);
+$multi = curl_multi_init();
+curl_multi_add_handle($multi, $slow);
 do { curl_multi_exec($multi, $running); curl_multi_select($multi, 0.1); } while ($running);
-$calls = calls();
-check('two requests run at the same time', count($calls) == 2 && abs($calls[0][4] - $calls[1][4]) < 0.9, true);
+$body = curl_multi_getcontent($slow);
+check('a hold of 27 seconds', json_decode($body, true)['reason'] ?? $body, '');
+// php-fpm behind Apache passes nothing on until it has 8 kB, and until then
+// PHP does not notice that the browser has gone
+check('what is sent while waiting fills its buffer several times a second', strspn($body, ' ') > 27 * 2 * 8192, true);
+
+// Compressed, it would never fill that buffer
+$headers = [];
+curl_setopt_array($curl = request(['step'=>'open', 'url'=>'x', '__csrf_magic'=>$token]), [CURLOPT_HEADERFUNCTION=>function($c, $line) use (&$headers) { $headers[] = trim($line); return strlen($line); }]);
+curl_exec($curl);
+check('the web server is told not to compress it', in_array('Content-Encoding: none', $headers), true);
 
 // Stop
 plan(['zmc'=>$opened, 'sleep'=>30]);
@@ -219,26 +242,37 @@ if ($own === '') {
   $web_port = (int)substr(strrchr(stream_socket_get_name($listener, false), ':'), 1);
   $stream = function($path, $source, $w, $h) { return ['url'=>"rtsp://192.168.0.64:554$path", 'source'=>$source, 'name'=>"N$w", 'width'=>$w, 'height'=>$h]; };
   $find = function($onvif, $fields = []) use ($own, $web_port, $opened) {
+    if (isset($onvif['streams'])) $onvif += ['sources'=>count(array_unique(array_filter(array_column($onvif['streams'], 'source'))))];
     plan(['zmc'=>$opened, 'onvif'=>[$web_port=>$onvif]]);
     return ask($fields + ['step'=>'find', 'host'=>$own, 'port'=>$web_port]);
   };
   $summary = function($reply) { return array_map(function($l) { return $l['from'].' '.$l['source'].' '.preg_replace('#^rtsp://[^/]*#', '', $l['url']); }, $reply['links']); };
 
-  $reply = $find(['reason'=>'', 'manufacturer'=>'HIKVISION', 'streams'=>[$stream('/Streaming/Channels/101', 'VS_A', 3840, 2160), $stream('/other', 'VS_A', 640, 360)]]);
+  $reply = $find(['reason'=>'', 'manufacturer'=>'HIKVISION', 'streams'=>[$stream('/Streaming/Channels/101', 1, 3840, 2160), $stream('/other', 1, 640, 360)]]);
   check('find', [$reply['result'], $reply['reason'], $reply['onvif'], $reply['there']], ['Ok', '', 'ok', true]);
   check('ONVIF links at the typed host, first', $reply['links'][0],
     ['url'=>"rtsp://$own:554/Streaming/Channels/101", 'source'=>1, 'name'=>'N3840', 'width'=>3840, 'height'=>2160, 'from'=>'onvif', 'brand'=>'']);
   check('then the usual links of that brand, for the same source, without repeats',
     $summary($reply), ['onvif 1 /Streaming/Channels/101', 'onvif 1 /other', 'brand 1 /Streaming/Channels/102']);
   $call = array_values(array_filter(calls(), function($c) use ($web_port) { return strpos($c[2][1], ":$web_port/"); }))[0];
+  $limit = $call[3]['seconds'] ?? null;
+  unset($call[3]['seconds']);
   check('the ONVIF login is on its input', [$call[2], $call[3]],
     [['streams', "http://$own:$web_port/onvif/device_service"], ['username'=>'admin', 'password'=>PASSWORD]]);
+  check('and how long it has, less than it is given', $limit > 5 && $limit < 10, true);
+  check('how many cameras', $reply['sources'], 1);
 
-  $two = [$stream('/a', 'VS_A', 1920, 1080), $stream('/b', 'VS_B', 1920, 1080), $stream('/c', 'VS_A', 640, 360)];
+  $two = [$stream('/a', 1, 1920, 1080), $stream('/b', 2, 1920, 1080), $stream('/c', 1, 640, 360)];
   check('two sources: numbered, and no usual links', $summary($find(['reason'=>'', 'manufacturer'=>'HIKVISION', 'streams'=>$two])),
     ['onvif 1 /a', 'onvif 2 /b', 'onvif 1 /c']);
   check('ONVIF links and an unknown brand: no guessing',
-    $summary($find(['reason'=>'', 'manufacturer'=>'Acme', 'streams'=>[$stream('/a', 'V', 1920, 1080)]])), ['onvif 1 /a']);
+    $summary($find(['reason'=>'', 'manufacturer'=>'Acme', 'streams'=>[$stream('/a', 1, 1920, 1080)]])), ['onvif 1 /a']);
+  $reply = $find(['reason'=>'', 'manufacturer'=>'Acme', 'streams'=>[$stream('/a', 1, 1920, 1080), $stream('/b', null, 640, 360)]]);
+  check('a stream that names no source is not another camera', [array_column($reply['links'], 'source'), $reply['sources']], [[1, null], 1]);
+  $reply = $find(['reason'=>'', 'manufacturer'=>'HIKVISION', 'sources'=>16, 'streams'=>[$stream('/a', '3', 1920, 1080)]], ['source'=>'3']);
+  $call = array_values(array_filter(calls(), function($c) use ($web_port) { return strpos($c[2][1], ":$web_port/"); }))[0];
+  check('a source is the same type for every link', $reply['links'][0]['source'], 3);
+  check('one camera of a recorder: asked for, and no usual links', [$call[3]['source'] ?? null, $summary($reply), $reply['sources']], [3, ['onvif 3 /a'], 16]);
   $reply = $find(['reason'=>'login', 'manufacturer'=>'', 'streams'=>[]]);
   check('ONVIF refuses the login: every brand', [$reply['reason'], $reply['onvif'], count($reply['links']) >= 16], ['', 'login', true]);
   $reply = $find(['reason'=>'not_found', 'manufacturer'=>'', 'streams'=>[]]);

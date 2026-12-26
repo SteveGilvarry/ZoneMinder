@@ -24,9 +24,13 @@ function splitCameraAddress(text) {
     if (!host || Number(port) > 65535) return null;
     return {login: rest.slice(0, Math.max(at, 0)), authority, path, host: host.replace(/^\[|\]$/g, ''), port: Number(port || 0)};
   };
-  // The login ends at the last @ before the path. A password pasted as it is
-  // can hold a / or an @ itself, and then the last @ of all is tried.
-  const found = parts(rest.split(/[/?#]/)[0].lastIndexOf('@')) || parts(rest.lastIndexOf('@'));
+  // The login ends at the last @ before the path. But a password pasted as it
+  // is can hold a / or a # too, and then it ends at the last @ of all. That is
+  // so when what follows looks more like the address of a camera.
+  const likely = (found) => !found ? 0 : /^[\d.]+$|:/.test(found.host) ? 3 : found.host.includes('.') ? 2 : 1;
+  const usual = parts(rest.split(/[/?#]/)[0].lastIndexOf('@'));
+  const last = parts(rest.lastIndexOf('@'));
+  const found = likely(last) > likely(usual) ? last : usual;
   if (!found) return null;
 
   const decode = (part) => {
@@ -58,8 +62,9 @@ function splitCameraAddress(text) {
 //            or 'time' (there was no time left to try). '' if there are two.
 //   small    true if the camera offered nothing of 1280 or more
 //   gap      the most frames between key frames
-// or, for a recorder, to {reason: '', cameras: [{source, name, picture}]}. Call
-// it again with the source that the person picks.
+// or, for a recorder, to {reason: '', cameras: [{source, name, picture}],
+// missing}. missing is how many more cameras it has that there was no time to
+// list. Call it again with the source that the person picks.
 //
 // post(fields, signal) sends one request and returns a promise of the reply.
 // onStep({step, state, done, total, reason}) is told about progress: step is
@@ -119,7 +124,7 @@ async function testCamera({address, username = '', password = '', source = null,
 
   try {
     onStep({step: 'find', state: 'run'});
-    const found = await askInTime({step: 'find', host: at.host, port: at.port, url: at.url});
+    const found = await askInTime({step: 'find', host: at.host, port: at.port, url: at.url, source: source === null ? '' : String(source)});
     if (!found || found.reason) {
       const reason = found ? found.reason : 'no_answer';
       onStep({step: 'find', state: 'failed', reason});
@@ -128,13 +133,15 @@ async function testCamera({address, username = '', password = '', source = null,
     onStep({step: 'find', state: 'done', total: found.links.length});
 
     const pasted = found.links.find((link) => link.from === 'pasted');
-    const sources = [...new Set(found.links.map((link) => link.source))];
-    if (!pasted && source === null && sources.length > 1) {
+    // A link of an unknown source is not another camera
+    const sources = [...new Set(found.links.map((link) => link.source))].filter((x) => x !== null);
+    const cameras = Math.max(sources.length, found.sources || 0);
+    if (!pasted && source === null && sources.length && cameras > 1) {
       clearTimeout(timer); // the limit is for one camera
       timer = null;
-      return await listCameras(found.links, sources);
+      return await listCameras(found.links, sources, cameras - sources.length);
     }
-    const links = source === null ? found.links : found.links.filter((link) => String(link.source) === String(source));
+    const links = source === null ? found.links : found.links.filter((link) => link.source === null || String(link.source) === String(source));
     total = links.length;
     await openStreams(links);
     return await chooseAndHold(found, pasted);
@@ -144,7 +151,7 @@ async function testCamera({address, username = '', password = '', source = null,
   }
 
   // A picture of each camera of a recorder, from its smallest stream
-  async function listCameras(links, sources) {
+  async function listCameras(links, sources, missing) {
     const smallest = sources.map((wanted) => links.filter((link) => link.source === wanted)
         .reduce((a, b) => (b.width * b.height || Infinity) <= (a.width * a.height || Infinity) ? b : a));
     total = smallest.length;
@@ -153,7 +160,7 @@ async function testCamera({address, username = '', password = '', source = null,
     await openAll(smallest.slice(1), 4);
     const refused = opened.find((stream) => stream.reason === 'login');
     if (refused) return {reason: 'login'};
-    return {reason: '', cameras: sources.map((wanted) => ({
+    return {reason: '', missing, cameras: sources.map((wanted) => ({
       source: wanted,
       name: links.find((link) => link.source === wanted).name,
       picture: (opened.find((stream) => stream.source === wanted) || {}).picture || '',

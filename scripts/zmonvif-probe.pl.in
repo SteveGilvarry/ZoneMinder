@@ -54,7 +54,9 @@ sub HELP_MESSAGE {
   Commands are:
     probe     - scan for devices on the local network and list them
     streams   - list the streams of a camera that has not been added, as JSON.
-                Reads {"username":"","password":""} from standard input.
+                Reads {"username":"","password":""} from standard input,
+                with "seconds" to limit how long it takes and "source" to
+                list the streams of that lens or channel only.
     profiles  - print the device's supported stream configurations
     metadata  - print some of the device's configuration settings
     move      - move the device (only ptz cameras)
@@ -96,7 +98,8 @@ if ( $action eq 'streams' ) {
     print STDERR "streams needs a device URI, and a login as JSON on standard input\n";
     exit(1);
   }
-  my $found = ZoneMinder::ONVIF::Streams::list($ARGV[0], $$login{username}, $$login{password});
+  my $found = ZoneMinder::ONVIF::Streams::list($ARGV[0], $$login{username}, $$login{password},
+    map { $_ => $$login{$_} } grep { defined $$login{$_} } ('seconds', 'source'));
   print JSON::MaybeXS::encode_json($found) . "\n";
   exit(0);
 }
@@ -186,7 +189,9 @@ zmonvif-probe.pl - ZoneMinder ONVIF probing tool
     probe     - scan for devices on the local network and list them
     streams   - list the streams of a camera that has not been added, as JSON.
                 Reads {"username":"","password":""} from standard input, so
-                the login does not show in the process list.
+                the login does not show in the process list. "seconds" limits
+                how long it takes, and "source" lists the streams of that
+                lens or channel only.
     profiles  - print the device's supported stream configurations
     metadata  - print some of the device's configuration settings
     move      - move the device (only ptz cameras)
