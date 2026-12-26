@@ -4,8 +4,11 @@
 // "Array" and stored, and for a number option preg_match() threw a TypeError.
 // Adding a menu entry with a list for its label, icon or link also threw a
 // TypeError, after the existing entries had already been saved. A list is
-// refused and nothing is written; text, an empty string, "0", an unchecked
-// checkbox and an option that was not sent behave as before.
+// refused and nothing is written; text, an empty string and "0" are saved.
+//
+// A checkbox missing from the request was saved as 0, so a form that did not
+// hold every checkbox of its tab turned the others off. The form sends 0 for an
+// unchecked one, and an option that was not sent is left alone.
 //
 // Includes the real web/includes/actions/options.php (and config_values.php) from
 // a repo root given as argv[1] (default __DIR__.'/../..'), with the database layer
@@ -98,10 +101,13 @@ namespace {
     array('ok', array(array('', 'ZM_TEXT'))));
   check('"0" is saved', save_options(array('ZM_TEXT' => '0', 'ZM_COUNT' => '5', 'ZM_FLAG' => '1')),
     array('ok', array(array('0', 'ZM_TEXT'))));
-  check('an unchecked checkbox is saved as 0', save_options(array('ZM_TEXT' => 'old', 'ZM_COUNT' => '5')),
+  check('an unchecked checkbox, sent as 0, is saved as 0', save_options(array('ZM_TEXT' => 'old', 'ZM_COUNT' => '5', 'ZM_FLAG' => '0')),
     array('ok', array(array(0, 'ZM_FLAG'))));
   check('an option that was not sent is left alone', save_options(array('ZM_FLAG' => '1')),
     array('ok', array()));
+  check('a checkbox that was not sent is left alone', save_options(array('ZM_TEXT' => 'old', 'ZM_COUNT' => '5')),
+    array('ok', array()));
+  check('a form with no options changes nothing', save_options(array()), array('ok', array()));
 
   echo "a list is refused\n";
   check('a list for a string option writes nothing', save_options(array('ZM_TEXT' => array('x'), 'ZM_FLAG' => '1')),

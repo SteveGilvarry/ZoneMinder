@@ -120,8 +120,7 @@ if ( $action == 'delete' ) {
   }
 
   // Options set in zm.conf or conf.d belong to the system owner and can't be changed here: skip
-  // a submitted value, and a boolean left out of the form (a disabled checkbox isn't sent),
-  // which would otherwise be saved as 0.
+  // a submitted value.
   $fileConfig = loadConfigFiles();
   $effective = array();
   foreach (dbFetchAll('SELECT Name,Value,Type FROM Config') as $row) {
@@ -147,8 +146,11 @@ if ( $action == 'delete' ) {
       $error_message .= 'Error setting ' . htmlspecialchars($config['Name']) . ': a list is not a valid value.<br/>';
       continue;
     }
-    if ( ($config['Type'] == 'boolean') and empty($_REQUEST['newConfig'][$config['Name']]) ) {
-      // A checkbox disabled for unmet requirements isn't sent: not the user turning it off.
+    // The form sends 0 for an unticked checkbox, so one that is missing was not on the form
+    // and keeps its value.
+    if (($config['Type'] == 'boolean') and isset($_REQUEST['newConfig'][$config['Name']])
+      and empty($_REQUEST['newConfig'][$config['Name']])) {
+      // The form disables a checkbox whose requirements are not met, so don't take a 0 for one.
       if (!empty($config['Requires']) and !configRequirementsMet($config['Requires'], $effective)) continue;
       $newValue = 0;
     } else if (isset($_REQUEST['newConfig'][$config['Name']])) {

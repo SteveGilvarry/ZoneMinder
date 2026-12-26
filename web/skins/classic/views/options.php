@@ -403,6 +403,9 @@ if ($forceCssEntry !== null) {
               <div class="col-md">
 <?php   
               if ($value['Type'] == 'boolean') {
+                // A browser does not send an unticked checkbox. This 0 does it instead, and has to
+                // come first: PHP keeps the last value of a repeated name.
+                echo '<input type="hidden" name="newConfig['.$name.']" value="0"'.($optionCanEdit ? '' : ' disabled="disabled"').'/>'.PHP_EOL;
                 echo '<input type="checkbox" id="'.$name.'" name="newConfig['.$name.']" value="1"'.
                 ( $value['Value'] ? ' checked="checked"' : '').
                 ( $optionCanEdit ? '' : ' disabled="disabled"').' />'.PHP_EOL;
