@@ -67,6 +67,7 @@ session_save_path('.var_export($dir.'/sessions', true).');
 function zm_session_start() { session_start(); }
 function csrf_startup() { csrf_conf("rewrite-js", "x.js"); }
 function jsonEncode(&$value) { return json_encode($value); }
+function validHtmlStr($value) { return $value; }
 function ajaxError($message, $code=200, $reason=null) {
   ZM\Debug($message." from ".print_r(debug_backtrace(), true));
   if ($code != 200) { header("HTTP/1.0 $code $message"); exit; }

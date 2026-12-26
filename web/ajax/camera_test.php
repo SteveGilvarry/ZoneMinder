@@ -21,26 +21,7 @@
 
 require_once('includes/camera_test.php');
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') != 'POST') ajaxError('Testing a camera needs a POST request', HTTP_STATUS_BAD_REQUEST);
-
-// index.php leaves requests out of its CSRF check. This one makes the server
-// connect to an address, so another site must not be able to send it.
-if (ZM_ENABLE_CSRF_MAGIC) {
-  require_once('includes/csrf/csrf-magic.php');
-  if (!csrf_check(false)) ajaxError('The page has expired. Reload it and try again', HTTP_STATUS_FORBIDDEN);
-}
-
-// The same as for saving a new monitor
-if (!canCreate('Monitors') or $user->unviewableMonitorIds()) {
-  ajaxError('Testing a camera requires permission to add monitors', HTTP_STATUS_FORBIDDEN);
-}
-
-foreach (['step', 'username', 'password', 'host', 'port', 'url', 'source'] as $name) {
-  if (isset($_POST[$name]) and !is_string($_POST[$name])) ajaxError("Invalid $name", HTTP_STATUS_BAD_REQUEST);
-}
-
-// Requests for one session wait for each other while it is open
-if (session_status() == PHP_SESSION_ACTIVE) session_write_close();
+require_once('includes/camera_request.php');
 
 // A step can take 32 seconds. A space sent now and then finds out whether the
 // browser is still there, and JSON may start with spaces. That needs every
@@ -119,9 +100,9 @@ function cameraTestFind(string $host, int $port, string $pasted, int $wanted): a
   if ($ip === '') return ['reason'=>'no_answer'] + $result;
   if ($ip === null or ($pasted !== '' and cameraTestUrl($pasted, $ip) === null)) return ['reason'=>'address'] + $result;
 
-  // Where cameras have their web page and ONVIF. Any other port that was typed
-  // may be for either, so it is used for video as well.
-  $webPorts = [80, 8000, 8080, 8899, 2020];
+  // A port that was typed, and is not one for web pages, may be for either. So
+  // it is used for video as well.
+  $webPorts = CAMERA_TEST_WEB_PORTS;
   $videoPort = in_array($port, [443, ...$webPorts]) ? 0 : $port;
   $videoHost = (strpos($host, ':') !== false ? '['.trim($host, '[]').']' : $host).($videoPort ? ':'.$videoPort : '');
   if ($port) $webPorts = array_values(array_unique([$port, ...$webPorts]));

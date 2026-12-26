@@ -48,6 +48,9 @@ const CAMERA_TEST_BRANDS = [
     'paths'=>['/videoMain', '/videoSub']],
 ];
 
+// Where cameras have their web page and ONVIF
+const CAMERA_TEST_WEB_PORTS = [80, 8000, 8080, 8899, 2020];
+
 // The one address to use for a host name or address. '' when the name is not
 // known, and null when it is not somewhere a camera can be: this machine, a
 // multicast group, or where a cloud provider keeps a machine's credentials.
