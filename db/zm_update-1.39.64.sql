@@ -124,3 +124,7 @@ UPDATE `Config` SET `Category` = 'web/recordings'
    'ZM_WEB_EVENTS_PER_PAGE',
    'ZM_WEB_LIST_THUMBS'
  );
+UPDATE `Config` SET `Category` = 'system'
+ WHERE `Name` IN (
+   'ZM_UPDATE_CHECK_PROXY'
+ );

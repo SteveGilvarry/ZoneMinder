@@ -31,12 +31,16 @@ die 'no options loaded' unless @options > 100;
 my %pages = map { $_ => 1 } qw(general login recordings alerts system);
 my $failures = 0;
 my $simple = 0;
-my %tabs;
+# Options lists a tab it does not know under the raw name of the category
+my $skin = do { open(my $in, '<', "$FindBin::Bin/../../web/skins/classic/includes/functions.php") or die $!; local $/; <$in> };
+my %tabs = map { $_ => 1 } qw(dynamic dnsmasq);
+$tabs{$_} = 1 foreach map { /'(\w+)'/g } $skin =~ /\$categoryDisplayOrder(?: =|, \[)(.*?)\]/gs;
 foreach my $option (@options) {
   my $category = $option->{category} // '';
   my ($tab, $page, @rest) = split('/', $category, -1);
   my @wrong;
   push @wrong, 'has no tab' if !defined($tab) or $tab !~ /^\w+$/;
+  push @wrong, "is on the tab '$tab', which Options does not list" if defined($tab) and !$tabs{$tab};
   if (defined $page) {
     $simple ++;
     push @wrong, "names the page '$page', which does not exist" if !$pages{$page};

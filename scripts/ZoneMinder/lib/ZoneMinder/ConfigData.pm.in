@@ -2596,7 +2596,7 @@ our @options = (
       of http://<proxy host>:<proxy port>/
       `,
     type        => $types{string},
-    category    => 'version',
+    category    => 'system',
   },
   {
     name        => 'ZM_SHM_KEY',
