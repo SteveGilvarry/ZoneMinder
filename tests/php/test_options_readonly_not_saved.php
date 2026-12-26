@@ -112,7 +112,7 @@ namespace {
   if (!is_dir($stubDir.'/includes')) mkdir($stubDir.'/includes', 0777, true);
   file_put_contents($stubDir.'/includes/config_values.php',
     "<?php\nfunction configValueIsValid(\$v, \$t, \$d) { return true; }\nfunction configRequirementsMet(\$r, \$e) { return true; }\nfunction configOptionMinimum(\$n) { return null; }\n");
-  set_include_path($stubDir.PATH_SEPARATOR.get_include_path());
+  set_include_path($stubDir.PATH_SEPARATOR.$web.PATH_SEPARATOR.get_include_path());
 
   // --- drive the save handler ---------------------------------------------
   $action = 'options';
@@ -156,10 +156,10 @@ namespace {
   check('the save query selects the Readonly column', $selectHasReadonly,
     'SELECTs: '.json_encode($selects));
 
-  // The view must refuse to render a Readonly row as an editable input.
-  $view = file_get_contents($web.'/skins/classic/views/options.php');
-  check("the view gates \$optionCanEdit on empty(\$value['Readonly'])",
-    (bool)preg_match('/\$optionCanEdit\s*=[^;]*empty\(\s*\$value\[\s*[\'"]Readonly[\'"]\s*\]\s*\)/s', $view));
+  // The page must not offer it as something to change either
+  $shared = file_get_contents($web.'/includes/option_pages.php');
+  check("optionState() takes a Readonly row as not changeable",
+    (bool)preg_match('/\$changeable\s*=[^;]*empty\(\s*\$option\[\s*[\'"]Readonly[\'"]\s*\]\s*\)/s', $shared));
 
   echo "\n$tests tests, $failures failures\n";
   exit($failures ? 1 : 0);

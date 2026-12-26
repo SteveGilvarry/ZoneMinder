@@ -56,7 +56,7 @@ function load(defaultIcon, customIcon) {
         el.html = v; return w;
       },
       css: () => w, show: () => w, hide: () => w, change: () => w,
-      prop: () => w, click: () => w, sortable: () => w,
+      prop: () => w, click: () => w, each: () => w, sortable: () => w,
       bootstrapTable: () => w,
       closest: () => wrap(row),
       find(sel) {

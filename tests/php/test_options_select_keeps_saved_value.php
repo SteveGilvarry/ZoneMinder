@@ -43,7 +43,7 @@ if ($src === false) {
 } else {
   $calls = substr_count($src, 'htmlSelect("newConfig[$name]"');
   $uses = substr_count($src, 'configSelectChoices(');
-  $failed = !check($calls === 2 && $uses >= 2, 'both htmlSelect("newConfig[$name]", ...) calls use configSelectChoices()')
+  $failed = !check($calls > 0 && $uses === $calls, 'every htmlSelect("newConfig[$name]", ...) call uses configSelectChoices()')
     || $failed;
 }
 

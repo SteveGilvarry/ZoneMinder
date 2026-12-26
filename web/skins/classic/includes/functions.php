@@ -1246,6 +1246,17 @@ function getOptionsHTML($forLeftBar = false, $customLabel = null) {
       <div class="sub-menu-list">
         <ul>
       ';
+      require_once('includes/option_pages.php');
+      $page = ($view == 'options' and !$tab and !isset($_REQUEST['search'])) ? ($_REQUEST['page'] ?? 'general') : '';
+      foreach (SIMPLE_OPTION_PAGES as $name=>$title) {
+        $subMenuOptions .= '
+          <li class="menu-item '.($page === $name ? ' active' : '').'">
+            <a href="?view=options&amp;page='.$name.'">
+              <span class="menu-title">'.translate($title).'</span>
+            </a>
+          </li>'.PHP_EOL;
+      }
+      $subMenuOptions .= '<li class="menu-header"><span>'.translate('OptionsAll').'</span></li>'.PHP_EOL;
       foreach ($zmMenu::$submenuOptionsItems as $name=>$value) {
         $subMenuOptions .= '
           <li class="menu-item '.$name.' '.($tab == $name ? ' active' : '').'">
@@ -2034,7 +2045,8 @@ class ZM_Menu {
   public static function buildSubMenuOptions($categoryDisplayOrder) {
     $categoriesOptionsInDB = [];
     foreach ( dbFetchAll('SELECT DISTINCT `Category` FROM `Config` ORDER BY lower(`Category`) ASC') as $category_row ) {
-      array_push($categoriesOptionsInDB, $category_row['Category']);
+      $tab = explode('/', $category_row['Category'])[0]; // mail/alerts is also on a simple Options page
+      if (!in_array($tab, $categoriesOptionsInDB)) array_push($categoriesOptionsInDB, $tab);
     }
     self::addCategoryToOptionsMenu($categoriesOptionsInDB, $categoryDisplayOrder);
   }

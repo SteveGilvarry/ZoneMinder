@@ -386,6 +386,19 @@ function initPage() {
     });
   }
 
+  // On a phone the list of pages opens under a button
+  $j('#sidebar .picker').on('click', function() {
+    this.setAttribute('aria-expanded', String(this.getAttribute('aria-expanded') !== 'true'));
+  });
+  $j('.tabOptions #sidebar a.active').each(function() {
+    this.scrollIntoView({block: 'nearest'});
+  });
+  $j('form#optionsRestart').on('submit', function() {
+    const button = this.querySelector('button');
+    button.disabled = true;
+    button.textContent = button.dataset.busy;
+  });
+
   bindSkinCssSelector('#skin', '#css');
   bindSkinCssSelector('#ZM_SKIN_DEFAULT', '#ZM_CSS_DEFAULT');
 }

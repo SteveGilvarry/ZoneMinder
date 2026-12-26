@@ -126,6 +126,11 @@ body.sticky .content-main {
     display: none !important;
 }
 
+/* The list of pages that this bar leaves room for is in the menu */
+.options-page #optionsRestart {
+  padding-left: 40px;
+}
+
 #monitorList {
   overflow-y: auto; /* CHECK!!! PROBABLY THIS SHOULD ALWAYS BE USED, AND NOT JUST FOR STICK MODE!!! */
 }

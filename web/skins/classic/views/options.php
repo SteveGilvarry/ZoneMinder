@@ -23,37 +23,63 @@ if (!canView('System')) {
   return;
 }
 
+require_once('includes/option_pages.php');
+
 $canEdit = canEdit('System');
 
-$tab = isset($_REQUEST['tab']) ? validHtmlStr($_REQUEST['tab']) : 'system';
+// A tab of All settings, a search, or one of the simple pages
+$tab = (isset($_REQUEST['tab']) and is_string($_REQUEST['tab'])) ? validHtmlStr($_REQUEST['tab']) : '';
+$search = (!$tab and isset($_REQUEST['search']) and is_string($_REQUEST['search'])) ? trim($_REQUEST['search']) : '';
+$page = '';
+if (!$tab and $search === '') {
+  $page = (isset($_REQUEST['page']) and is_string($_REQUEST['page']) and isset(SIMPLE_OPTION_PAGES[$_REQUEST['page']])) ? $_REQUEST['page'] : 'general';
+}
 
 $focusWindow = true;
-
-// Set by the save action's redirect, which can't carry the flag any other way.
-if (!empty($_REQUEST['restart'])) $restartWarning = true;
 
 xhtmlHeaders(__FILE__, translate('Options'));
 getBodyTopHTML();
 echo getNavBarHTML();
 ?>
-  <div class="container-fluid" id="content">
-    <div class="row flex-nowrap h-100">
+  <div class="container-fluid <?php echo $tab ? 'tabOptions' : 'simple simpleOptions' ?>" id="content">
+    <div class="row flex-nowrap optionsColumns">
+      <nav id="sidebar" class="simple" aria-label="<?php echo translate('Options') ?>">
+        <button type="button" class="picker" aria-expanded="false" aria-controls="optionsNav"><?php
+echo translate('Options').': '.($page ? translate(SIMPLE_OPTION_PAGES[$page]) : ($tab ? validHtmlStr($zmMenu::$submenuOptionsItems[$tab] ?? $tab) : translate('OptionsSearch'))) ?></button>
+        <div id="optionsNav">
+          <ul>
 <?php
-if (!(defined('ZM_WEB_LEFT_MENU_OPTIONS_SUBMENU') and ZM_WEB_LEFT_MENU_OPTIONS_SUBMENU)) {
-?>
-      <nav id="sidebar">
-        <ul class="nav nav-pills flex-column">
-<?php
-foreach ($zmMenu::$submenuOptionsItems as $name=>$value) {
-  echo '<li class="nav-item form-control-sm mb-2 '.$name.'"><a class="nav-link'.($tab == $name ? ' active' : '').'" href="?view='.$view.'&amp;tab='.$name.'">'.$value.'</a></li>'.PHP_EOL;
+foreach (SIMPLE_OPTION_PAGES as $name=>$title) {
+  echo '<li><a href="?view=options&amp;page='.$name.'"'.($page == $name ? ' class="active" aria-current="page"' : '').'>'.translate($title).'</a></li>'.PHP_EOL;
 }
 ?>
-        </ul>
+          </ul>
+          <hr/>
+<?php
+if (!$tab) {
+  echo '<ul><li><a href="?view=options&amp;tab=system">'.translate('OptionsAll').'</a></li></ul>'.PHP_EOL;
+} else {
+?>
+          <div class="label"><?php echo translate('OptionsAll') ?></div>
+          <form method="get" action="?" role="search">
+            <input type="hidden" name="view" value="options"/>
+            <input type="text" name="search" placeholder="<?php echo translate('OptionsSearch') ?>" aria-label="<?php echo translate('OptionsSearchAll') ?>" autocomplete="off"/>
+          </form>
+          <ul class="tabs">
+<?php
+  foreach ($zmMenu::$submenuOptionsItems as $name=>$value) {
+    echo '<li class="'.$name.'"><a href="?view=options&amp;tab='.$name.'"'.($tab == $name ? ' class="active" aria-current="page"' : '').'>'.$value.'</a></li>'.PHP_EOL;
+  }
+  echo '</ul>'.PHP_EOL;
+}
+?>
+        </div>
       </nav>
-<?php } ?>
       <div id="optionsContainer">
-<?php 
-if ($tab == 'display') {
+<?php
+if (!$tab) {
+  include('_options_simple.php');
+} else if ($tab == 'display') {
 ?>
           <form name="optionsForm" method="get" action="?">
             <input type="hidden" name="view" value="<?php echo $view ?>"/>
@@ -219,113 +245,10 @@ if ($forceCssEntry !== null) {
   include('_options_ai_classes.php');
 }  // $tab == API/menu/encoderTemplates/ai_*
   else {
-  require_once('includes/config_values.php');
-  $config = array();
-  $configCats = array();
-
-  $result = $dbConn->query('SELECT * FROM `Config` ORDER BY `Id` ASC');
-  if (!$result) {
-    echo mysql_error();
-  } else {
-    while ($row = dbFetchNext($result)) {
-      $config[$row['Name']] = $row;
-      if ( !($configCat = &$configCats[$row['Category']]) ) {
-        $configCats[$row['Category']] = array();
-      }
-      $configCats[$row['Category']][$row['Name']] = &$config[$row['Name']];
-    }
-  }
-
-  if ($tab == 'web') {
-    $skinCssMap = array();
-    foreach (glob('skins/*', GLOB_ONLYDIR) ?: array() as $skinDir) {
-      $skinName = basename($skinDir);
-      $skinCssMap[$skinName] = array_map('basename', glob($skinDir.'/css/*', GLOB_ONLYDIR) ?: array());
-    }
-
-    if (defined('ZM_FORCE_SKIN_DEFAULT')) {
-      $configCats[$tab]['ZM_SKIN_DEFAULT']['Hint'] = ZM_FORCE_SKIN_DEFAULT;
-    } else {
-      $configCats[$tab]['ZM_SKIN_DEFAULT']['Hint'] = array_combine(array_keys($skinCssMap), array_keys($skinCssMap));
-    }
-
-    if (defined('ZM_FORCE_CSS_DEFAULT')) {
-      $configCats[$tab]['ZM_CSS_DEFAULT']['Hint'] = ZM_FORCE_CSS_DEFAULT;
-    } else {
-      $defaultSkin = $configCats[$tab]['ZM_SKIN_DEFAULT']['Value'];
-      if (!isset($skinCssMap[$defaultSkin])) {
-        $defaultSkin = ZM_SKIN_DEFAULT;
-      }
-      $cssList = isset($skinCssMap[$defaultSkin]) ? $skinCssMap[$defaultSkin] : array();
-      $configCats[$tab]['ZM_CSS_DEFAULT']['Hint'] = !empty($cssList) ? array_combine($cssList, $cssList) : array();
-    }
-    $configCats[$tab]['ZM_BANDWIDTH_DEFAULT']['Hint'] = $bandwidth_options;
-
-// create new multidim array for languages (code1|translation)
-    $configCats[$tab]['ZM_LANG_DEFAULT']['Hint'] = getLanguages();
-
-    $configCats[$tab]['ZM_LOCALE_DEFAULT']['Hint'] = array(''=> translate('System Default'));
-    $locales = ResourceBundle::getLocales('');
-    if ($locales) {
-      foreach ( $locales as $locale) {
-        $configCats[$tab]['ZM_LOCALE_DEFAULT']['Hint'][$locale] = $locale;
-      }
-    }
-
-    $sound_files = array();
-    foreach (glob(ZM_DIR_SOUNDS.'/*') ?: array() as $sound_file) {
-      if (is_file($sound_file)) $sound_files[basename($sound_file)] = basename($sound_file);
-    }
-    $sound_value = $configCats[$tab]['ZM_WEB_ALARM_SOUND']['Value'];
-    if ($sound_files) {
-      // Keep a configured file that is no longer in the directory selectable
-      if ($sound_value != '' && !isset($sound_files[$sound_value])) $sound_files[$sound_value] = $sound_value;
-      $configCats[$tab]['ZM_WEB_ALARM_SOUND']['Hint'] = $sound_files;
-    }
-
-    $configCats[$tab]['ZM_WEB_HOMEVIEW']['Hint'] = [
-      'console'=>translate('Console'),
-      'events'=>'Events',
-      'map'   =>  'Map',
-      'montage'=>'Montage',
-      'montagereview'=>'Montage Review',
-      'watch' => 'Watch',
-    ];
-  } else if ($tab == 'system') {
-
-    function timezone_list() {
-      static $timezones = null;
-
-      if ($timezones === null) {
-        $timezones = [];
-        $offsets = [];
-        $now = new DateTime('now', new DateTimeZone('UTC'));
-
-        foreach (DateTimeZone::listIdentifiers() as $timezone) {
-          $now->setTimezone(new DateTimeZone($timezone));
-          $offsets[] = $offset = $now->getOffset();
-          $timezones[$timezone] = '(' . format_GMT_offset($offset) . ') ' . format_timezone_name($timezone);
-        }
-        array_multisort($offsets, $timezones);
-      }
-
-      return $timezones;
-    }
-
-    function format_GMT_offset($offset) {
-      $hours = intval($offset / 3600);
-      $minutes = abs(intval($offset % 3600 / 60));
-      return 'GMT' . ($offset ? sprintf('%+03d:%02d', $hours, $minutes) : '');
-    }
-
-    function format_timezone_name($name) {
-      $name = str_replace('/', ', ', $name);
-      $name = str_replace('_', ' ', $name);
-      $name = str_replace('St ', 'St. ', $name);
-      return $name;
-    }
-    $configCats[$tab]['ZM_TIMEZONE']['Hint'] = array(''=> translate('TZUnset')) + timezone_list();
-  } # end if tab == system
+  $options = allOptions();
+  $optionFiles = optionFiles();
+  $optionValues = optionValues($options, $optionFiles);
+  $tabOptions = optionsOnTab($options, $tab);
 ?>
       <form name="optionsForm" method="post" action="?">
         <input type="hidden" name="view" value="<?php echo $view ?>"/>
@@ -339,66 +262,20 @@ if ($forceCssEntry !== null) {
           </div>
           <div class="wrapper-scroll-table">
 <?php
-          if (!isset($configCats[$tab])) {
+          if (!$tabOptions) {
             echo 'There are no config entries for category '.$tab.'.<br/>';
           } else {
             // Options set in zm.conf or conf.d belong to the system owner and win over the database
             // everywhere, so they are shown with the value in effect and can't be changed here.
             // Their Config row is left as is.
-            $fileConfig = applyForceSkinConfig(loadConfigFiles());
-            foreach (['ZM_SKIN_DEFAULT' => 'ZM_FORCE_SKIN_DEFAULT', 'ZM_CSS_DEFAULT' => 'ZM_FORCE_CSS_DEFAULT'] as $optKey => $forceKey) {
-              if (!isset($fileConfig[$optKey]) && (isset($fileConfig[$forceKey]) || defined($forceKey))) {
-                $fileConfig[$optKey] = isset($fileConfig[$forceKey])
-                  ? $fileConfig[$forceKey]
-                  : ['Value' => constant($forceKey), 'File' => 'PHP define(' . $forceKey . ')'];
-              }
-            }
-            foreach ($configCats[$tab] as $name=>$value) {
+            foreach ($tabOptions as $name=>$value) {
               $shortName = preg_replace( '/^ZM_/', '', $name );
-              $optionPromptText = !empty($OLANG[$shortName])?$OLANG[$shortName]['Prompt']:$value['Prompt'];
-              $fileSet = isset($fileConfig[$name]);
-              // Readonly rows (ZM_DYN_DB_VERSION and the other DYNAMIC/version entries) are
-              // written by the daemons; editing them here corrupts version detection.
-              $optionCanEdit = $canEdit && !$value['System'] && !$fileSet && empty($value['Readonly']);
-              $secret = !empty($value['Private']) || $value['Type'] == 'password';
-              // A Private value (ZM_AUTH_HASH_SECRET and other credentials) is only for
-              // those who may change it: System=View can read this page, and the auth
-              // secret alone is enough to sign an admin token. refs GHSA-7g3f-93q8-fhwj
-              $valueHidden = !empty($value['Private']) && !$canEdit;
-              if ($valueHidden) $value['Value'] = '';
-              // $value is this row's copy, so $config keeps the Config rows. A secret set in
-              // a file never reaches the browser: a placeholder stands in for it, so the masked input
-              // still shows as set.
-              if ($fileSet)
-                $value['Value'] = $secret ? '<set in config file>' : configFileValue($fileConfig[$name]['Value'], $value['Type']);
-              if ($optionCanEdit && !empty($value['Requires'])) {
-                // Requires can be compound: "ZM_A=1;ZM_B=hashed" (all must be true)
-                $requiresMet = true;
-                foreach (explode(';', $value['Requires']) as $req) {
-                  $req = trim($req);
-                  if (!preg_match('/^(ZM_\w+)=(.+)$/', $req, $reqMatch)) {
-                    // Malformed requirement: treat as unmet
-                    $requiresMet = false;
-                    break;
-                  }
-                  $reqName = $reqMatch[1];
-                  $expectedValue = $reqMatch[2];
-                  // Against the value in effect: a file's value wins over the Config row.
-                  $reqValue = isset($config[$reqName]) ? (isset($fileConfig[$reqName])
-                    ? configFileValue($fileConfig[$reqName]['Value'], $config[$reqName]['Type'])
-                    : $config[$reqName]['Value']) : null;
-                  if ($reqValue === null || $reqValue != $expectedValue) {
-                    // Missing or mismatched requirement: treat as unmet
-                    $requiresMet = false;
-                    break;
-                  }
-                }
-                if (!$requiresMet) {
-                  $optionCanEdit = false;
-                }
-              }
+              $state = optionState($value, $optionValues, $optionFiles, $canEdit);
+              $optionCanEdit = $state['editable'];
+              $choices = optionChoices($value, $optionValues);
+              $value['Value'] = $state['value'];
 ?>
-            <div class="form-group form-row <?php echo $name ?>"<?php if ($canEdit && !$value['System'] && !$fileSet && !empty($value['Requires'])) echo ' data-requires="'.htmlspecialchars($value['Requires'], ENT_QUOTES).'"' ?>>
+            <div class="form-group form-row <?php echo $name ?>"<?php if ($state['changeable'] && !empty($value['Requires'])) echo ' data-requires="'.htmlspecialchars($value['Requires'], ENT_QUOTES).'"' ?>>
               <label for="<?php echo $name ?>" class="col-md-4 control-label text-md-right"><?php echo $shortName ?></label>
               <div class="col-md">
 <?php   
@@ -409,43 +286,20 @@ if ($forceCssEntry !== null) {
                 echo '<input type="checkbox" id="'.$name.'" name="newConfig['.$name.']" value="1"'.
                 ( $value['Value'] ? ' checked="checked"' : '').
                 ( $optionCanEdit ? '' : ' disabled="disabled"').' />'.PHP_EOL;
-              } else if (is_array($value['Hint'])) {
+              } else if ($choices and (count($choices) > 3 or strpos((string)$value['Hint'], '|') === false)) {
                 $attributes = ['id'=>$name, 'class'=>'form-control-sm chosen'];
                 if (!$optionCanEdit) $attributes['disabled']='disabled';
-                if ($name == 'ZM_SKIN_DEFAULT' && isset($skinCssMap)) {
-                  $attributes['data-css-map'] = json_encode($skinCssMap);
-                }
-                echo htmlSelect("newConfig[$name]", configSelectChoices($value['Hint'], $value['Value']), $value['Value'], $attributes);
-              } else if (preg_match('/\|/', $value['Hint'])) {
-                $options = explode('|', $value['Hint']);
-                if (count($options) > 3) {
-                  $html_options = array();
-                  foreach ($options as $option) {
-                    if (preg_match('/^([^=]+)=(.+)$/', $option, $matches)) {
-                      $html_options[$matches[2]] = $matches[1];
-                    } else {
-                      $html_options[$option] = $option;
-                    }
-                  }
-                  $attributes = ['id'=>$name, 'class'=>'form-control-sm chosen'];
-                  if (!$optionCanEdit) $attributes['disabled']='disabled';
-                  echo htmlSelect("newConfig[$name]", configSelectChoices($html_options, $value['Value']), $value['Value'], $attributes);
-                } else { 
-                  foreach ($options as $option) {
-                    if (preg_match('/^([^=]+)=(.+)$/', $option)) {
-                      $optionLabel = $matches[1];
-                      $optionValue = $matches[2];
-                    } else {
-                      $optionLabel = $optionValue = $option;
-                    }
+                if ($name == 'ZM_SKIN_DEFAULT') $attributes['data-css-map'] = json_encode(skinCssMap());
+                echo htmlSelect("newConfig[$name]", configSelectChoices($choices, $value['Value']), $value['Value'], $attributes);
+              } else if ($choices) {
+                foreach ($choices as $optionValue => $optionLabel) {
 ?>
                     <label class="font-weight-bold form-control-sm">
-                      <input type="radio" id="<?php echo $name.'_'.preg_replace('/[^a-zA-Z0-9]/', '', $optionValue) ?>" name="newConfig[<?php echo $name ?>]" value="<?php echo $optionValue ?>"<?php if ( $value['Value'] == $optionValue ) { ?> checked="checked"<?php } ?><?php echo $optionCanEdit?'':' disabled="disabled"' ?>/>
-                      <?php echo htmlspecialchars($optionLabel) ?>
+                      <input type="radio" id="<?php echo $name.'_'.preg_replace('/[^a-zA-Z0-9]/', '', $optionValue) ?>" name="newConfig[<?php echo $name ?>]" value="<?php echo validHtmlStr($optionValue) ?>"<?php if ( $value['Value'] == $optionValue ) { ?> checked="checked"<?php } ?><?php echo $optionCanEdit?'':' disabled="disabled"' ?>/>
+                      <?php echo validHtmlStr($optionLabel) ?>
                     </label>
 <?php
-                  } # end foreach option
-                } # end if count options > 3
+                } # end foreach choice
               } else if ( $value['Type'] == 'text' ) {
                 echo '<textarea class="form-control-sm" id="'.$name.'" name="newConfig['.$name.']" rows="5" cols="40"'.($optionCanEdit?'':' disabled="disabled"').'>'.validHtmlStr($value['Value']).'</textarea>'.PHP_EOL;
               } else if ( $value['Type'] == 'integer' ) {
@@ -454,26 +308,26 @@ if ($forceCssEntry !== null) {
                 echo '<input type="text" class="form-control-sm" id="'.$name.'" name="newConfig['.$name.']" value="'.validHtmlStr($value['Value']).'" '.($optionCanEdit?'':' disabled="disabled"' ).'/>'.PHP_EOL;
               } else if ( $value['Type'] == 'decimal' ) {
                 echo '<input type="text" class="form-control-sm" id="'.$name.'" name="newConfig['.$name.']" value="'.validHtmlStr($value['Value']).'" '.($optionCanEdit?'':' disabled="disabled"' ).'/>'.PHP_EOL;
-              } else if ($secret) {
+              } else if ($state['secret']) {
                 // Password options and Private ones such as ZM_AUTH_HASH_SECRET are masked, with a
                 // toggle to show the value; none for a file's placeholder, or for an empty value the
                 // user can't edit. new-password stops the browser filling in a saved login password,
                 // which a save would then store as this option.
                 echo '<input type="password" class="form-control-sm" id="'.$name.'" name="newConfig['.$name.']" value="'.validHtmlStr($value['Value']).'" autocomplete="new-password" '.($optionCanEdit?'':' disabled="disabled"' ).'/>'.PHP_EOL;
-                if (!$fileSet && ($optionCanEdit || $value['Value'] !== ''))
+                if (!$state['file'] && ($optionCanEdit || $value['Value'] !== ''))
                   echo '<span class="material-icons md-18" data-on-click-this="toggle_password_visibility" data-password-input="'.$name.'">visibility</span>';
               } else {
                 echo '<input type="text" class="form-control-sm" id="'.$name.'" name="newConfig['.$name.']" value="'.validHtmlStr($value['Value']).'" '.($optionCanEdit?'':' disabled="disabled"' ).'/>'.PHP_EOL;
               }
-              if ($fileSet) {
-                $fileText = $secret ? 'OptionSetInConfigFileHidden' : 'OptionSetInConfigFile';
-                echo '<p class="form-text text-warning font-weight-bold optionfileset">'.validHtmlStr(sprintf(translate($fileText), $fileConfig[$name]['File'])).'</p>'.PHP_EOL;
-              } else if ($valueHidden) {
+              if ($state['file']) {
+                $fileText = $state['secret'] ? 'OptionSetInConfigFileHidden' : 'OptionSetInConfigFile';
+                echo '<p class="form-text text-warning font-weight-bold optionfileset">'.validHtmlStr(sprintf(translate($fileText), $state['file'])).'</p>'.PHP_EOL;
+              } else if ($state['hidden']) {
                 // One note: for a file-set secret, OptionSetInConfigFileHidden already says it isn't shown.
                 echo '<p class="form-text">'.translate('PrivateValueHidden').'</p>'.PHP_EOL;
               }
 ?>
-                <span class="form-text"><?php echo validHtmlStr($optionPromptText); echo makeHelpLink($name) ?></span>
+                <span class="form-text"><?php echo validHtmlStr(optionText($value, 'Prompt')); echo makeHelpLink($name) ?></span>
               </div><!-- End .col-md -->
             </div><!-- End .form-group -->
 <?php
@@ -539,6 +393,31 @@ document.addEventListener('DOMContentLoaded', function() {
 }
 ?>
       </div><!-- end #optionsContainer -->
-  </div> <!-- end row -->
+    </div> <!-- end row -->
+<?php
+// After a change that ZoneMinder only reads when it starts, this stays on every Options page until it has
+$from = ($page ? 'page='.$page : ($tab ? 'tab='.$tab : 'search='.urlencode($search)));
+$saved = (!empty($_REQUEST['saved']) and !$error_message);
+$waits = ($canEdit and optionsRestartWaits($_SESSION['optionsChanged'] ?? null));
+if ($waits) {
+  list($fromKey, $fromName) = explode('=', $from, 2);
+?>
+    <form class="simple bottomBar" id="optionsRestart" method="post" action="?">
+      <input type="hidden" name="view" value="options"/>
+      <input type="hidden" name="<?php echo $fromKey ?>" value="<?php echo $fromKey == 'search' ? validHtmlStr($search) : $fromName ?>"/>
+      <input type="hidden" name="action" value="restart"/>
+      <span role="status"><?php echo translate($saved ? 'OptionsSavedRestart' : 'OptionsRestart') ?></span>
+      <div class="row">
+<?php if ($saved) echo '<a href="?view=options&amp;'.$from.'">'.translate('OptionsLater').'</a>'.PHP_EOL; ?>
+        <button type="submit" class="button" data-busy="<?php echo translate('OptionsRestarting') ?>"><?php echo translate('OptionsRestartNow') ?></button>
+      </div>
+    </form>
+<?php
+} else if ($saved) {
+?>
+    <div class="simple bottomBar" id="optionsRestart"><span role="status"><?php echo translate('OptionsSaved') ?></span></div>
+<?php
+}
+?>
 </div>
 <?php xhtmlFooter() ?>

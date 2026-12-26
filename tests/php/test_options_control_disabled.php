@@ -35,7 +35,7 @@ function canEdit($area) { return true; }
 function getNavbarIcon() { return ''; }
 function validHtmlStr($v) { return $v; }
 function dbFetchAll($sql) {
-  return array(array('Category' => 'groups'), array('Category' => 'control'));
+  return array(array('Category' => 'groups'), array('Category' => 'control'), array('Category' => 'mail'), array('Category' => 'mail/alerts'));
 }
 function xhtmlHeaders($file, $title) {}
 function getBodyTopHTML() {}
@@ -58,11 +58,13 @@ $zmMenu = new ZM_Menu('', array());
 getOptionsHTML(false);
 check('the Control tab is not added with control off', isset($zmMenu::$submenuOptionsItems['control']), false);
 
+check('a category with a simple page is on the tab it names', array_values(preg_grep('/^mail/', array_keys($zmMenu::$submenuOptionsItems))), array('mail'));
+
 // The cap editor is loaded from the include path when the tab is served.
 $stub = sys_get_temp_dir().'/zm_options_control_'.getmypid();
 @mkdir($stub, 0700, true);
 file_put_contents($stub.'/_options_controlcaps.php', "<?php \$GLOBALS['controlcaps_included'] = true;\n");
-set_include_path($stub.PATH_SEPARATOR.get_include_path());
+set_include_path($stub.PATH_SEPARATOR.$root.'/web'.PATH_SEPARATOR.get_include_path());
 
 $GLOBALS['controlcaps_included'] = false;
 $view = 'options';
