@@ -198,11 +198,13 @@ sub loadConfigFromDB {
   my $res = $sth->execute()
     or croak( "Can't execute: ".$sth->errstr() );
   my $option_count = 0;
+  my @removed;
   while ( my $config = $sth->fetchrow_hashref() ) {
     my ( $name, $value ) = ( $config->{Name}, $config->{Value} );
     my $option = $ZoneMinder::ConfigData::options_hash{$name};
     if ( !$option ) {
-      warn( "No option '$name' found, removing.\n" );
+      # saveConfigToDB() writes only the options in ConfigData, so this row goes.
+      push @removed, $config;
       next;
     }
     if ( defined($value) ) {
@@ -218,8 +220,29 @@ sub loadConfigFromDB {
   }
   $sth->finish();
   print( " $option_count entries\n" );
+  printRemovedOptions(@removed);
   return $option_count;
 } # end sub loadConfigFromDB
+
+# Lists the Config rows whose option this version no longer has, so that a value
+# somebody chose can be read once more before the row goes.
+sub printRemovedOptions {
+  my $unchanged = 0;
+  foreach my $row ( sort { $a->{Name} cmp $b->{Name} } @_ ) {
+    my ( $value, $default ) = map { $_ // '' } @$row{'Value', 'DefaultValue'};
+    if ( ($row->{Type} // '') eq 'boolean' ) {
+      ( $value, $default ) = map { ZoneMinder::ConfigData::booleanValue($_) } ( $value, $default );
+    }
+    if ( $value eq $default ) {
+      $unchanged++;
+    } elsif ( $row->{Private} ) {
+      print("Option $row->{Name} was removed. It had been changed, and its value is private.\n");
+    } else {
+      print("Option $row->{Name} was removed. It was set to '$value', the default was '$default'.\n");
+    }
+  }
+  print("$unchanged more removed options were at their default.\n") if $unchanged;
+}
 
 # ZM_AUTH_HASH_SECRET signs API/login tokens and keys the auth hash and CSRF tokens. The
 # shipped default is public, so replace it, or an empty value, with a random secret the

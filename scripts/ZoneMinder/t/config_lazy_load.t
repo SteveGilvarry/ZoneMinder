@@ -7,7 +7,7 @@ use Test::More;
 # than in every script that loads the config.
 
 eval { require ZoneMinder::Config; 1 } or plan skip_all => "cannot load ZoneMinder::Config: $@";
-plan tests => 10;
+plan tests => 14;
 
 ok(!$INC{'ZoneMinder/ConfigData.pm'}, 'loading the config does not load ConfigData');
 
@@ -35,16 +35,28 @@ my (@executed, @done);
 my $rows = [
   { Name => 'ZM_OPT_USE_AUTH', Value => '' },
   { Name => 'ZM_LANG_DEFAULT', Value => 'de_de' },
+  # Options that ConfigData no longer has
+  { Name => 'ZM_GONE_SET', Value => '/dev/ttyUSB0', DefaultValue => '/dev/ttyS0', Type => 'string' },
+  { Name => 'ZM_GONE_SAME', Value => '10', DefaultValue => '10', Type => 'integer' },
+  { Name => 'ZM_GONE_BOOL', Value => '0', DefaultValue => 'no', Type => 'boolean' },
+  { Name => 'ZM_GONE_SECRET', Value => 'hunter2', DefaultValue => '', Type => 'string', Private => 1 },
 ];
 {
   no warnings 'redefine', 'once';
   *ZoneMinder::Database::zmDbConnect = sub { FakeDbh->new($rows) };
 }
 
+my $printed = '';
 local *STDOUT;
-open(STDOUT, '>', '/dev/null');
+open(STDOUT, '>', \$printed);
 
 is(ZoneMinder::Config::loadConfigFromDB(), 2, 'loadConfigFromDB reads the rows');
+like($printed, qr{^Option ZM_GONE_SET was removed\. It was set to '/dev/ttyUSB0', the default was '/dev/ttyS0'\.$}m,
+  'a removed option that was changed is printed with its value');
+unlike($printed, qr/ZM_GONE_SAME|ZM_GONE_BOOL/, 'one left at its default is not listed');
+like($printed, qr/^2 more removed options were at their default\.$/m, 'but it is counted');
+like($printed, qr/^Option ZM_GONE_SECRET was removed\. It had been changed, and its value is private\.$/m,
+  'the value of a private option is not printed');
 ok($INC{'ZoneMinder/ConfigData.pm'}, 'and loads ConfigData');
 is($ZoneMinder::ConfigData::options_hash{ZM_OPT_USE_AUTH}{value}, '0', 'an empty boolean is read as 0');
 is($ZoneMinder::ConfigData::options_hash{ZM_LANG_DEFAULT}{value}, 'de_de', 'a string is read as is');
