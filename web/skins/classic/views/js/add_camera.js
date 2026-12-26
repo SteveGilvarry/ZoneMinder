@@ -214,6 +214,7 @@
   // Back to the first step, with everything that was typed
   function back() {
     resetConnect({again: !!tested || technical.length > 0});
+    tested = picked = null;
     show('connect', 'found');
     field.address.focus();
   }
@@ -387,6 +388,7 @@
   // Tries what was picked at once. If it will not do, the last pair stays.
   async function pick(wanted, input) {
     const before = picked;
+    let after = null;
     const boxes = document.querySelectorAll('#cameraPicking input, #cameraPicking button, #cameraRetry, #cameraPick');
     boxes.forEach((box) => box.disabled = true);
     id('cameraSave').disabled = true;
@@ -398,13 +400,14 @@
       const held = await testPair({record: wanted.record, motion: wanted.motion, username: field.username.value, password: field.password.value,
         post: (fields, signal) => post('camera_test', fields, signal)});
       if (held.reason) problem = text(held.reason === 'view' ? 'PickView' : 'PickHold');
-      else picked = {record: wanted.record, motion: wanted.motion, gap: held.gap, why: wanted.motion === wanted.record ? 'picked' : 'two'};
+      else after = {record: wanted.record, motion: wanted.motion, gap: held.gap, why: wanted.motion === wanted.record ? 'picked' : 'two'};
     } catch (error) {
       problem = error.message;
     }
     boxes.forEach((box) => box.disabled = false);
-    if (left !== 'details' || picked === null) return;
-    if (problem) picked = before;
+    // Someone went back, and may be adding another camera by now
+    if (left !== 'details' || picked !== before) return;
+    if (after) picked = after;
     showPicked();
     showPicking();
     if (!id('cameraPicking').hidden) {
