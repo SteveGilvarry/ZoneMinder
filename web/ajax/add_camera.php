@@ -43,7 +43,7 @@ case 'save':
   require 'includes/actions/monitor.php';
 
   // It writes for a page
-  $message = trim(html_entity_decode(strip_tags(str_replace(['<br/>', '</br>'], "\n", $error_message))));
+  $message = trim(html_entity_decode(strip_tags(str_replace(['<br/>', '</br>'], "\n", (string)$error_message))));
   if (!$monitor or !$monitor->Id()) ajaxResponse(['reason'=>'save', 'message'=>$message]);
   ajaxResponse(['reason'=>'', 'id'=>(int)$monitor->Id(), 'name'=>$monitor->Name(), 'message'=>$message]);
   break;

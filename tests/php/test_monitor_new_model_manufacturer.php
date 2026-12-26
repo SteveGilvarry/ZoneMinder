@@ -54,4 +54,12 @@ check('new model is created for the chosen manufacturer', ZM\Model::find_one(arr
 list($m, $err) = run_block($block, array('ManufacturerId'=>'1', 'Manufacturer'=>'', 'ModelId'=>'', 'Model'=>'X100'));
 check('model under the same manufacturer is reused', $m['ModelId'], 5);
 
+// The Add a camera page sends neither
+$warnings = array();
+set_error_handler(function($type, $message) use (&$warnings) { $warnings[] = $message; return true; });
+list($m, $err) = run_block($block, array('ManufacturerId'=>null, 'ModelId'=>null));
+restore_error_handler();
+check('a monitor without a manufacturer or model is saved without a warning', array($warnings, $m, $err),
+  array(array(), array('ManufacturerId'=>null, 'ModelId'=>null), ''));
+
 exit($failures ? 1 : 0);

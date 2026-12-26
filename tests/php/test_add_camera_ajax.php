@@ -64,8 +64,9 @@ function validHtmlStr($s) { return $s; }
 function zm_session_start() { @session_start(); }
 function canCreate($area) { global $who; return $who != "viewer"; }
 $user = new class { function unviewableMonitorIds() { global $who; return $who == "restricted" ? [3] : []; } };
-$error_message = "";
+$error_message = null; // as index.php leaves it
 $Servers = [];
+error_reporting(E_ALL); ini_set("display_errors", "1");
 chdir('.var_export($dir, true).');
 set_include_path('.var_export($dir, true).');
 require '.var_export("$web/ajax/add_camera.php", true).';
