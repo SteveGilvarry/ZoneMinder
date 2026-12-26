@@ -200,6 +200,15 @@ TEST_CASE("FfmpegCamera: a secondary input without audio is not kept open") {
   CHECK(open_files() == before);
 }
 
+TEST_CASE("FfmpegCamera: a link with an empty query part and a login does not throw") {
+  SecondPathMonitor monitor("");
+  const auto camera = std::make_unique<FfmpegCamera>(&monitor, "rtsp://127.0.0.1:1/live?b=1&", "", "admin", "secret", "", "",
+                                                     160, 120, ZM_COLOUR_RGB24, -1, -1, -1, -1, true, true);
+  int primed = 0;
+  CHECK_NOTHROW(primed = camera->PrimeCapture());
+  CHECK(primed < 0);
+}
+
 TEST_CASE("FfmpegCamera: a failed secondary reopen leaves no audio stream behind") {
   const std::string second = "data/mp4/second-input.mp4";
   std::filesystem::copy_file(kWithAudio, second, std::filesystem::copy_options::overwrite_existing);

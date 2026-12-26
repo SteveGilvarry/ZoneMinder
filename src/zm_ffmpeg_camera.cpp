@@ -556,6 +556,9 @@ int FfmpegCamera::OpenFfmpeg() {
       }
     } catch (const Url::parse_error &e) {
       Debug(1, "Could not parse path as URL: %s", e.what());
+    } catch (const Url::build_error &) {
+      // Url reads a query with an empty part, as in "?a=1&", but can't write it
+      openPath = UrlWithCredentials(openPath, mUser, mPass);
     }
   }
 
@@ -654,6 +657,8 @@ int FfmpegCamera::OpenFfmpeg() {
         }
       } catch (const Url::parse_error &e) {
         Debug(1, "Could not parse secondary path as URL: %s", e.what());
+      } catch (const Url::build_error &) {
+        secondPath = UrlWithCredentials(mSecondPath, mUser, mPass);
       }
     }
     mSecondInput = zm::make_unique<FFmpeg_Input>();
