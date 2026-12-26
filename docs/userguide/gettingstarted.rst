@@ -32,28 +32,26 @@ Setting Timezone
 
 ZoneMinder allows you to specify the Timezone in the web interface. Please set up before moving forward so that your saved events, logfiles and timestamp overlays contain correct time information. The Timezone can be changed using the following steps.
 
-* At the top of Console display click on the :guilabel:`Options` menu link.
-* The Options window opens. Locate and click the :guilabel:`System` tab link.
-* Locate the **TIMEZONE** parameter and use the pulldown menu to locate your Timezone.  
+* Click :guilabel:`Options` at the top of the Console. It opens on the :guilabel:`General` page.
+* Choose your time zone at **Time zone** and click :guilabel:`Save changes`. If it does not match the clock of the ZoneMinder computer, the page says so.
 
-.. image:: images/getting-started-timezone.png
+.. figure:: images/options-general.png
+
+    The General page of Options
 
 Enabling Authentication
 -----------------------
 
 Authentication (**OPT_USE_AUTH**) is set on the first-run page of a new install (see `First Run`_). An install upgraded from an older version keeps the setting it had, and one set up without a login has it off. If yours has authentication off, we strongly recommend turning it on: with it off, anyone who can reach ZoneMinder can do everything, and so can any web page opened in a browser on the same network. To turn it on:
 
-* Click on the :guilabel:`Options` link in the top bar of the web interface.
-* You will now be presented with a sidebar full of Option tabs. Click on the :guilabel:`Authentication` tab.
+* Click :guilabel:`Options` in the top bar, then :guilabel:`Login and users`.
+* Turn on **Require a login** and click :guilabel:`Save changes`. The next page you open is the login page shown below.
 
-.. figure:: images/getting-started-enable-auth-1.png
+.. figure:: images/options-login.png
 
-    Authentication Parameters in Authentication Tab
+    The Login and users page of Options
 
-* **OPT_USE_AUTH:** Enable by checking the box. This enables user authentication.
-* **AUTH_HASH_SECRET:** Installing or upgrading with ``zmupdate.pl -f`` (the packages do this) sets a random secret. If it still reads ``...Change me to something unique...``, enter a random string.
-* Remaining items should be left as default.
-* Click on :guilabel:`Save` at the top of list and that's it! The next time you refresh that page, you will now be presented with a login screen as shown below.
+Installing or upgrading with ``zmupdate.pl -f`` (the packages do this) sets a random **AUTH_HASH_SECRET**. If it still reads ``...Change me to something unique...`` on the :guilabel:`Authentication` tab under :guilabel:`All settings`, enter a random string there.
 
 .. image:: images/getting-started-login.png
     :width: 350px
@@ -69,13 +67,7 @@ Establish Login Password
 ZoneMinder creates a user with username **admin** and password **admin**. On a new install the first-run page replaces that password. Where it is still **admin**, ZoneMinder accepts it only to replace it, because everyone knows it: the login page asks you to enter it again and choose a new one, and logs you in with the new one. Until then the API, stream URLs and ``zmu`` refuse it, for every account. The password for the admin user, and any other user, can be changed later by following the steps below.
 
 * Click on the :guilabel:`Options` link in the top bar of the web interface.
-* Locate and click on the :guilabel:`Users` tab link.
-* Select and click on user :guilabel:`admin` to open the edit window.
-
-.. figure:: images/getting-started-change-password.png
-
-    Changing Password in Users Tab
-
+* Click :guilabel:`Login and users`, then :guilabel:`Edit` next to **admin**.
 * Enter new password in :guilabel:`New Password` and :guilabel:`Confirm Password` boxes.
 * Click :guilabel:`Save` to update password. 
 * Additional users can be created with flexible levels of access. Refer to :doc:`/userguide/options/options_users`.
@@ -143,43 +135,29 @@ Now that we have a basic understanding of the Console web interface, lets go abo
 
   This is meant to be a simple example. For a more detailed explanation of other options available when creating a monitor, please see :doc:`/userguide/definemonitor`
 
-Prior to adding Monitors in ZoneMinder you will need the following information at minimum: URL to access the video stream, authentication user/password, IP address, video resolution in pixels, frames per second (FPS) and the video stream protocol.
+You need the camera's address on your network and its login. The login is the camera's own, often **admin** and the password chosen when the camera was set up. The email address and password of a phone app usually do not work.
 
-The generic camera we are using as an example here has the following characteristics: URL of ``rtsp://username:password@ipaddress:port/videoMain``, resolution of 1280x960 pixels, 5 frames per second (FPS), RTSP protocol using TCP and an h.264 encoded stream. The specific information for your cameras will be different, of course.
+* Click :guilabel:`Add` on the Console. The :guilabel:`Add a camera` page opens and looks for cameras on your network. Click :guilabel:`Use this one` next to the camera you want, or type its address.
 
-Determining camera characteristics is one of the challenging aspects of ZoneMinder configuration. There are several ways to find camera information. The primary way would be the camera user manual or manufacturer product support website. The ZoneMinder community also has a frequently updated list `here <https://wiki.zoneminder.com/index.php/Hardware_Compatibility_List>`__ that lists information about many cameras. If you don't find your camera there and can't seem to find it elsewhere, feel free to register and ask in the `user forums <https://forums.zoneminder.com/>`__.
+.. figure:: images/add-camera.png
 
-* Click on the :guilabel:`+ADD` button in Console window as shown below:
+    Adding a Camera - Address and Login
 
-.. image:: images/getting-started-add-monitor.png
+* Type the username and password and click :guilabel:`Check camera`. ZoneMinder connects to the camera and finds its video links, which can take up to 45 seconds. Nothing is saved yet.
+* When the camera works you see its picture. Many cameras send a large and a small picture at the same time. ZoneMinder records the best one and looks for motion on a smaller one, which needs much less processing power.
 
-* This brings up an empty Monitor entry window starting on the General tab:
+.. figure:: images/add-camera-ready.png
 
-.. figure:: images/getting-started-add-monitor-general-1.png
+    Adding a Camera - Name and Recording
 
-    Configuring Monitor - General Tab
+* Give the camera a name, such as Garage, and choose when to record: all the time, only on motion, or not at all.
+* Click :guilabel:`Add camera`, then :guilabel:`Watch live` to see it.
 
-* **Name**: Anything can be entered here but a description of location or area is generally useful. This camera is located in a garage so let's call this 'Garage'.
-* **Source Type:** FFmpeg is the recommended source type for most modern IP cameras and also the default value in ZoneMinder. For this example, FFmpeg is the appropriate choice. There are many choices for Source Type in ZoneMinder. For a detailed description of them please see :doc:`definemonitor`.
-* We are done with the General tab. Move to the next tab by clicking on :guilabel:`Source`.
+If the camera does not work, the page says what went wrong and what to check: nothing answered at the address, the camera refused the login, or the camera is not sharing its video. :guilabel:`Technical details` has more to go on, and never shows the password.
 
-.. figure:: images/getting-started-add-monitor-source-1.png
+For USB cameras, files, web sites and cameras that need special settings, click :guilabel:`all camera settings` at the bottom of the page. That opens the full form described in :doc:`definemonitor`.
 
-    Configuring Monitor - Source Tab
-
-* **Source Path**: Enter the URL for the camera stream you identified earlier. Note that if your URL contains camera authentication these may be automatically populated into the Username and Password fields.
-* **Capture Resolution:** Enter the resolution of the camera stream you are using. This example uses 1280x960 pixel resolution. The pulldown menu for this contains many commonly used camera resolutions or you can enter the horizontal and vertical resolution manually. With *Detect automatically* ticked, ZoneMinder takes the resolution from the camera and you can leave this empty. A change on the camera is then picked up too, and starts a new event. Untick it to downscale on purpose.
-* Other options can be left as the default settings.
-* We are done with the Source tab. Move to the next tab by clicking on :guilabel:`Recording` tab link.
-
-.. figure:: images/getting-started-add-monitor-recording.png
-
-     Configuring Monitor - Recording Tab
-
-* **Recording:** For this example we want to only record events when motion is detected. Select :guilabel:`On Motion / Trigger / etc` from the dropdown menu.
-* **Storage Area:** Select :guilabel:`Default`.
-* This completes a very simplified Monitor setup. Click on :guilabel:`Save`. As one can see there are a substantial number of configuration options available. Some additional configuration parameters beyond this simple Getting Started may be needed for your specific camera and hardware setup. Many of these options are discussed in detail later in the Documentation.
-* You now have a configured monitor as seen below in the Console. To see if everything works, click on the :guilabel:`Garage` monitor you just added and you should be able to see the live feed. If you don't, inspect your ZoneMinder logs to debug.
+The new monitor is now on the Console:
 
 .. figure:: images/getting-started-add-monitor-ready.png
 
@@ -223,19 +201,9 @@ Selecting Themes
 
 When you first install ZoneMinder, the web interface uses what is called the Base theme. It is worthwhile to note that ZoneMinder has Base, Classic and Dark themes available. These themes are controlled by the Skin and CSS settings found in the Options menu. 
 
-* Click on the :guilabel:`Options` link on the top of the web interface Console.
-* This will bring you to the Options window as shown below. Click on the :guilabel:`Display` tab to access the available CSS themes. Changes applied here will remain after you end the session. Note that the theme for the current session will not change, see the next steps to change the theme immediately for the current session.
+* Click :guilabel:`Options`, choose a **Theme** on the :guilabel:`General` page and click :guilabel:`Save changes`. This is the theme everyone sees first. The theme of your current session does not change.
 
-.. image:: images/getting-started-options-system.png
-    :width: 500px
-    :align: center
-    :class: no-scaled-link
-
-|
-
-* Click :guilabel:`Save` at the bottom if you decide to change the default theme.
-
-* Now, switch to the :guilabel:`This Session` tab. Changes applied here will only remain until you end the current session. This allows you to try out the different CSS themes available.
+* To change the theme of your current session, click :guilabel:`All settings` and then the :guilabel:`This Session` tab. Changes applied here will only remain until you end the current session. This allows you to try out the different CSS themes available.
 
 .. image:: images/getting-started-options-display.png
     :width: 500px

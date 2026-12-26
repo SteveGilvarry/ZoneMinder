@@ -1,12 +1,28 @@
 Adding Monitors
 ---------------
 
-There are several methods for adding Monitors in ZoneMinder. Most commonly one will use Manual entry in which each tab is completed with the appropriate information. There are several ways to identify and add Monitors through network scanning, ONVIF probing and available presets that can enter partial Monitor information. However, even with these aids, one will still need to review the appropriate Monitor tabs and enter or confirm the required information.
+Most network cameras can be added on one page. Click :guilabel:`Add` on the Console, enter the camera's address and login, and ZoneMinder tests the camera, picks its video links and shows the picture before anything is saved. :doc:`/userguide/gettingstarted` goes through it step by step.
 
-- **Manual Entry**: Use the :guilabel:`+ADD` link on Console and enter the Monitor information manually into each tab. Enter Monitor configuration by selecting each tab described in the sections below and entering the configuration.
-- **Scan Network**: Use the :guilabel:`SCAN NETWORK` link on Console and select the network device from the list. It will still be necessary to review all Monitor tabs and confirm all settings.
-- **Monitor Probe**: Use the :guilabel:`+ADD` link then the **Probe** icon link in the Monitor General Tab. It will still be necessary to review all Monitor tabs and confirm all settings.
-- **ONVIF Probe**: Use the :guilabel:`+ADD` link then the **ONVIF** icon link in the Monitor General Tab. ZoneMinder can use ONVIF protocol to locate cameras on the network and fill in some of the Monitor configuration. It will still be necessary to review all Monitor tabs and confirm all settings.
-- **Presets**: Use the :guilabel:`+ADD` link then the **Presets** icon link in the Monitor General Tab. ZoneMinder contains a small database of cameras and can fill in some of the monitor configuration. It will still be necessary to review all Monitor tabs and confirm all settings.
+Add a camera
+^^^^^^^^^^^^
+
+- **Camera address**: the address on your network, such as ``192.168.1.20``, or a link that starts with ``rtsp://``. With an address alone, ZoneMinder asks the camera for its links over ONVIF and also tries the links that common brands use. If the camera uses an unusual link, type the whole link.
+- **Cameras on your network**: cameras that announce themselves over ONVIF are listed on the right. Click :guilabel:`Use this one` to fill in the address.
+- **Choose pictures yourself**: after the test you can pick which of the camera's streams to record and which to look for motion on. ZoneMinder tests the two together before it uses them.
+- **When to record**: *All the time* records day and night and marks motion, *Only on motion* records while something moves, and *Don't record* shows live video only. Both kinds of recording save the camera's own video without re-encoding it, and without sound. To record sound, open the monitor afterwards and tick **Whether to store the audio stream when saving an event** on the :guilabel:`Recording` tab.
+
+A recorder with several cameras shows each camera it found, so you can add them one after the other.
+
+With several ZoneMinder servers, use the full form instead, because it lets you choose the server.
+
+The full form
+^^^^^^^^^^^^^
+
+Click :guilabel:`all camera settings` at the bottom of :guilabel:`Add a camera` to enter everything yourself. Use it for USB cameras, files, web sites, VNC and cameras that need special settings.
+
+- **Scan Network**: use the :guilabel:`SCAN NETWORK` button on the Console and select the network device from the list.
+- **Monitor Probe**, **ONVIF Probe** and **Presets**: use the icons on the General tab of the full form. They fill in part of the settings.
+
+With all of these, review the tabs and confirm the settings before you save.
 
 ZoneMinder Monitor setup includes not only the basic stream settings such as the source path and resolution but also settings related to analysis, recording, PTZ control, time stamping, RTSP re-streaming, and much more. As such, the Monitor options are divided into a set of tabs related to each category to facilitate configuration. One note regarding Monitor tabs is that it is not necessary to :guilabel:`SAVE` each tab separately. Before leaving the Monitor setup one can click :guilabel:`SAVE` on any tab to update the Monitor settings. It is recommended that Monitor entry starts with the General tab and then steps to each successive tab below. Monitor tabs are explained in more detail in the sections below.
