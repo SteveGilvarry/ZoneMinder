@@ -55,6 +55,7 @@ require MIME::Base64;
 my $daemon = 0;
 my $filter_name = '';
 my $filter_id;
+my $test_email;
 my $version = 0;
 my $zm_terminate = 0;
 my $sleeping = 0;
@@ -63,6 +64,7 @@ GetOptions(
   daemon        =>\$daemon,
   'f|filter=s'  =>\$filter_name,
   'filter_id=s' =>\$filter_id,
+  'test_email=s' =>\$test_email,
   version       =>\$version
 ) or pod2usage(-exitstatus => -1);
 
@@ -127,6 +129,8 @@ $| = 1;
 $ENV{PATH}  = '@ZM_SCRIPT_PATH@';
 $ENV{SHELL} = '/bin/sh' if exists $ENV{SHELL};
 delete @ENV{qw(IFS CDPATH ENV BASH_ENV)};
+
+exit(sendTestEmail($test_email) ? 0 : 1) if defined $test_email;
 
 my $event_id = 0;
 
@@ -1219,6 +1223,23 @@ sub sendEmail {
   return 0;
 }
 
+# smtpsend returns the addresses that the server took, and nothing if it failed
+sub smtpSend {
+  my ($mail, $host) = @_;
+  $mail->smtpsend(Host => $host, MailFrom => $Config{ZM_FROM_EMAIL})
+    or die "the mail server $host did not take it\n";
+}
+
+# For the button on the Options page
+sub sendTestEmail {
+  my ($to) = $_[0] =~ /^([^\r\n]+)$/; # from the command line, so tainted
+  if (!$to or !$Config{ZM_FROM_EMAIL}) {
+    Error('No to or from email address defined, not sending a test email');
+    return 0;
+  }
+  return sendTheEmail({EmailTo => $to}, 'ZoneMinder test email', "ZoneMinder can send you emails.\n");
+}
+
 sub sendTheEmail {
   my ($filter, $subject, $body, @attachments) = @_;
 
@@ -1361,9 +1382,7 @@ sub sendTheEmail {
       if ( $total_size > 10*1024*1024 ) {
         Warning('Emails larger than 10Mb will often not be delivered! This one is '.int($total_size/(1024*1024)).'Mb');
       }
-      $mail->smtpsend(
-        Host => ($$filter{EmailServer} ? $$filter{EmailServer} :$Config{ZM_EMAIL_HOST}),
-        MailFrom => $Config{ZM_FROM_EMAIL});
+      smtpSend($mail, $$filter{EmailServer} || $Config{ZM_EMAIL_HOST});
     }
   };
   if ( $@ ) {
@@ -1465,10 +1484,7 @@ sub sendMessage {
             Encoding => 'base64'
             );
       }
-      $mail->smtpsend(
-          Host => $Config{ZM_EMAIL_HOST},
-          MailFrom => $Config{ZM_FROM_EMAIL}
-          );
+      smtpSend($mail, $Config{ZM_EMAIL_HOST});
     }
   };
   if ( $@ ) {
@@ -1583,6 +1599,7 @@ the query and applying actions.  This is normally managed by zmdc.pl however it 
 
   -f{filter name}, --filter={filter name}  - The name of a specific filter to run
   --filter_id={filter id}                  - The id of a specific filter to run
+  --test_email={address}                   - Send a test email to this address, run no filter and exit
   --daemon                                 - Causes zmfilter.pl to stay running endlessly repeating the filter(s).
   -v, --version                            - Print ZoneMinder version
 
