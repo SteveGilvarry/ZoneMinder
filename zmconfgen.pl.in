@@ -54,7 +54,8 @@ my %web_only_names = map { $_ => 1 } qw(
 
 sub is_daemon_config {
   my ($option) = @_;
-  return 0 if $web_only_categories{$option->{category}};
+  my ($tab) = split('/', $option->{category}); # mail/alerts is also on a simple Options page
+  return 0 if $web_only_categories{$tab};
   return 0 if $web_only_names{$option->{name}};
   return 1;
 }

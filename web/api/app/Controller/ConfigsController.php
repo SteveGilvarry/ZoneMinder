@@ -81,6 +81,16 @@ class ConfigsController extends AppController {
     return false;
   }
 
+  // An option of the category mail/alerts is in the category mail
+  private function filterCategory($conditions) {
+    foreach ($conditions as $key => $value) {
+      if (!is_string($value) or !preg_match('/^((?:Config\.)?Category)(?: ?=)?$/', $key, $match)) continue;
+      unset($conditions[$key]);
+      $conditions[] = ['OR' => [$key => $value, $match[1].' LIKE' => addcslashes($value, '%_\\').'/%']];
+    }
+    return $conditions;
+  }
+
 /**
  * resolves the issue of not returning all config parameters
  * refer https://github.com/ZoneMinder/ZoneMinder/issues/953
@@ -97,6 +107,7 @@ class ConfigsController extends AppController {
     if ( $this->request->params['named'] ) {
       $this->FilterComponent = $this->Components->load('Filter');
       $conditions = $this->FilterComponent->buildFilter($this->request->params['named'], array_keys($this->Config->schema()));
+      $conditions = $this->filterCategory($conditions);
       $filters_value = $this->filterReferencesValue($this->request->params['named']);
     }
 
@@ -296,6 +307,8 @@ class ConfigsController extends AppController {
 			'conditions' => array('Config.Category !=' => 'hidden'),
 			'recursive' => 0
 		));
+		// mail and mail/alerts are both mail here
+		$categories = array_values(array_unique($categories, SORT_REGULAR));
 		$this->set(array(
 			'categories' => $categories,
 			'_serialize' => array('categories')

@@ -193,16 +193,16 @@ our @options = (
   {
     name        => 'ZM_CSS_DEFAULT',
     default     => 'base',
-    description => 'Default set of css files used by web interface',
+    description => 'Theme',
     help        => q`
-      ZoneMinder allows the use of many different web interfaces, and
-      some skins allow the use of different set of CSS files to
-      control the appearance. This option allows you to set the
-      default set of css files used by the website.  Users can change
-      their css later, this merely sets the default.
+      The colours everyone sees first.
+
+      The name of a set of CSS files in the skin's css directory. Each
+      person can choose another for one browser under All settings,
+      This session.
       `,
     type        => $types{string},
-    category    => 'web',
+    category    => 'web/general',
   },
   {
     name        => 'ZM_BANDWIDTH_DEFAULT',
@@ -217,27 +217,27 @@ our @options = (
   {
     name        => 'ZM_LANG_DEFAULT',
     default     => 'en_gb',
-    description => 'Default language used by web interface',
+    description => 'Language',
     help        => q`
-      ZoneMinder allows the web interface to use languages other than
-      English if the appropriate language file has been created and
-      is present. This option allows you to change the default
-      language that is used from the shipped language, British
-      English, to another language
+      Each user can have their own.
+
+      The name of a file in the web/lang directory. A text that a
+      language does not have is shown in British English.
       `,
     type        => $types{string},
-    category    => 'web',
+    category    => 'web/general',
   },
   {
     name        => 'ZM_LOCALE_DEFAULT',
     default     => '',
-    description => 'Default locale used when formatting date/time strings',
-    help        => q`ZoneMinder will default to the system set locale. This
-      option allows to override it. The locale is used to determine the format
-      string used when formatting dates and times.
+    description => 'Date and time style',
+    help        => q`
+      How dates and times are written in each country.
+
+      The system default is the locale that the web server runs with.
       `,
     type        => $types{string},
-    category    => 'web',
+    category    => 'web/general',
   },
   {
     name        => 'ZM_DATE_FORMAT_PATTERN',
@@ -275,19 +275,18 @@ our @options = (
   {
     name        => 'ZM_OPT_USE_AUTH',
     default     => '1',
-    description => 'Authenticate user logins to ZoneMinder',
+    description => 'Require a login',
     help        => q`
-      ZoneMinder can run in two modes. The default mode enables user
-      accounts with varying sets of permissions. Users must login or
-      authenticate to access ZoneMinder and are limited by their
-      defined permissions. The other is an entirely unauthenticated
-      mode where anyone who can reach ZoneMinder, including any web
-      page opened in a browser on the same network, can perform all
-      tasks. Only turn this off where access to the web server is
-      limited in other ways.
+      Keep this on. When off, anyone on your network can watch, change and delete everything.
+
+      When on, people must log in to use ZoneMinder and are limited to
+      what their user is allowed. When off, anyone who can reach
+      ZoneMinder, including any web page opened in a browser on the
+      same network, can perform all tasks. Only turn this off where
+      access to the web server is limited in other ways.
       `,
     type        => $types{boolean},
-    category    => 'auth',
+    category    => 'auth/login',
   },
   {
     name        => 'ZM_PASSWORD_MIN_LENGTH',
@@ -541,18 +540,17 @@ our @options = (
   {
     name        => 'ZM_OPT_USE_API',
     default     => '1',
-    description => 'Enable ZoneMinder APIs',
+    description => 'Phone apps and other software',
     help        => q`
-      ZoneMinder now features a new API using which 3rd party
-      applications can interact with ZoneMinder data. It is
-      STRONGLY recommended that you enable authentication along
-      with APIs. Note that the APIs return sensitive data like
-      Monitor access details which are configured as JSON objects.
-      Which is why we recommend you enabling authentication, especially
-      if you are exposing your ZM instance on the Internet.
+      Lets apps such as zmNinja connect with a ZoneMinder login.
+
+      Other software talks to ZoneMinder through its API. The API
+      returns sensitive data such as the address and login of each
+      camera, so keep a login required, above all if people can reach
+      ZoneMinder from the internet.
       `,
     type        => $types{boolean},
-    category    => 'system',
+    category    => 'system/login',
   },
   {
     name        => 'ZM_OPT_USE_LEGACY_API_AUTH',
@@ -583,12 +581,14 @@ our @options = (
   {
     name        => 'ZM_OPT_USE_REMEMBER_ME',
     default     => 'None',
-    description => 'Show a "Remember Me" option on the login page',
+    description => 'Stay logged in',
     help        => q`
-      Controls whether a "Remember Me" checkbox appears on the login page.
-      None: No checkbox is shown. Sessions always persist for ZM_COOKIE_LIFETIME.
-      Yes: Checkbox is shown and checked by default. Users may uncheck it for a session-only cookie.
-      No: Checkbox is shown and unchecked by default. Users may check it to persist the session.
+      After closing the browser. You can change how long in All settings.
+
+      None: people stay logged in for ZM_COOKIE_LIFETIME.
+      Yes: the login page asks, with "Remember Me" ticked. Without the
+      tick the login ends when the browser closes.
+      No: the login page asks, with "Remember Me" not ticked.
       `,
     requires    => [ { name=>'ZM_OPT_USE_AUTH', value=>'1' } ],
     type        => {
@@ -597,7 +597,7 @@ our @options = (
       pattern     => qr|^([YyNn])|i,
       format      => q( $1 )
     },
-    category    => 'auth',
+    category    => 'auth/login',
   },
   # Google reCaptcha settings
   {
@@ -925,11 +925,17 @@ our @options = (
   {
     name        => 'ZM_TIMEZONE',
     default     =>  '',
-    description => 'The timezone that php should use.',
+    description => 'Time zone',
     help        => q`
-      This should be set equal to the system timezone of the mysql server`,
+      Must match the ZoneMinder computer.
+
+      This is the time zone of the web pages. Events are stored with
+      the time of the ZoneMinder computer and its database, so a
+      different time zone here makes them look earlier or later than
+      they were.
+      `,
     type  =>  $types{timezone},
-    category => 'system',
+    category => 'system/general',
   },
   {
     name        => 'ZM_CPU_EXTENSIONS',
@@ -1402,24 +1408,19 @@ our @options = (
   {
     name        => 'ZM_LOG_DATABASE_LIMIT',
     default     => '7 day',
-    description => 'Maximum number of log entries to retain',
+    description => 'Keep logs for',
     help        => q`
-      If you are using database logging then it is possible to
-      quickly build up a large number of entries in the Logs table.
-      This option allows you to specify how many of these entries are
-      kept. If you set this option to a number greater than zero then
-      that number is used to determine the maximum number of rows,
-      less than or equal to zero indicates no limit and is not
-      recommended. You can also set this value to time values such as
-      '<n> day' which will limit the log entries to those newer than
-      that time. You can specify 'hour', 'day', 'week', 'month' and
-      'year', note that the values should be singular (no 's' at the
-      end). The Logs table is pruned periodically so it is possible
-      for more than the expected number of rows to be present briefly
-      in the meantime.
+      Older log entries are deleted.
+
+      A time such as '7 day' keeps the log entries newer than that. You
+      can use 'hour', 'day', 'week', 'month' and 'year', without an 's'
+      at the end. A number without a word is the most entries to keep.
+      Zero or less keeps everything, which is not recommended, because
+      the Logs table can grow quickly. The table is pruned from time to
+      time, so it can hold more for a while.
       `,
     type        => $types{string},
-    category    => 'logging',
+    category    => 'logging/system',
   },
   {
     name        => 'ZM_LOG_AUDIT_DATABASE_LIMIT',
@@ -1743,9 +1744,9 @@ our @options = (
   {
     name        => 'ZM_WEB_HOMEVIEW',
     default     => 'console',
-    description => 'Default destination after login.',
+    description => 'First page after login',
     type        => $types{string},
-    category    => 'web',
+    category    => 'web/general',
   },
   {
     name        => 'ZM_WEB_NAVBAR_TYPE',
@@ -1785,13 +1786,12 @@ our @options = (
   {
     name        => 'ZM_WEB_TITLE',
     default     => 'ZoneMinder',
-    description => 'The title displayed wherever the site references itself.',
+    description => 'System name',
     help        => q`
-      If you want the site to identify as something other than ZoneMinder, change this here.
-      It can be used to more accurately identify this installation from others.
+      Shown on the login page and at the top of every page.
       `,
     type        => $types{string},
-    category    => 'web',
+    category    => 'web/general',
   },
   {
     name        => 'ZM_WEB_TITLE_PREFIX',
@@ -1980,29 +1980,26 @@ our @options = (
   {
     name        => 'ZM_WEB_SOUND_ON_ALARM',
     default     => '0',
-    description => 'Should the monitor window play a sound if an alarm occurs',
+    description => 'Play a sound on motion',
     help        => q`
-      When viewing a live monitor stream you can specify whether you
-      want the window to play a sound to alert you if an alarm
-      occurs.
+      Only while a live view is open in your browser.
       `,
     type        => $types{boolean},
-    category    => 'web',
+    category    => 'web/alerts',
   },
   {
     name        => 'ZM_WEB_ALARM_SOUND',
     default     => 'snap.ogg',
-    description => 'The sound to play on alarm, put this in the sounds directory',
+    description => 'Sound',
     help        => q`
-      You can specify a sound file to play if an alarm occurs whilst
-      you are watching a live monitor stream. So long as your browser
-      understands the format it does not need to be any particular
-      type. This file should be placed in the sounds directory
-      defined earlier.
+      Add your own files to the sounds directory.
+
+      Any type of file that your browser can play will do. The
+      directory is set by ZM_DIR_SOUNDS.
       `,
     type        => $types{file},
     requires    => [ { name => 'ZM_WEB_SOUND_ON_ALARM', value => '1' } ],
-    category    => 'web',
+    category    => 'web/alerts',
   },
   {
     name        => 'ZM_WEB_COMPACT_MONTAGE',
@@ -2354,19 +2351,15 @@ our @options = (
   {
     name        => 'ZM_OPT_EMAIL',
     default     => '0',
-    description => 'Should ZoneMinder email you details of events that match corresponding filters',
+    description => 'Send emails',
     help        => q`
-      In ZoneMinder you can create event filters that specify whether
-      events that match certain criteria should have their details
-      emailed to you at a designated email address. This will allow
-      you to be notified of events as soon as they occur and also to
-      quickly view the events directly. This option specifies whether
-      this functionality should be available. The email created with
-      this option can be any size and is intended to be sent to a
-      regular email reader rather than a mobile device.
+      Emails you about recordings.
+
+      Filters choose the recordings, so this does nothing until a
+      filter sends email. The Alerts page can make one for you.
       `,
     type        => $types{boolean},
-    category    => 'mail',
+    category    => 'mail/alerts',
   },
   {
     name        => 'ZM_OPT_MESSAGE',
@@ -2428,8 +2421,7 @@ our @options = (
     default     => '0',
     description => 'Use a newer perl method to send emails',
     requires    => [
-    { name => 'ZM_OPT_EMAIL', value => '1' },
-    { name => 'ZM_OPT_MESSAGE', value => '1' }
+    { name => 'ZM_OPT_EMAIL', value => '1' }
     ],
     help        => q`
       Traditionally ZoneMinder has used the MIME::Entity perl module
@@ -2448,56 +2440,50 @@ our @options = (
   {
     name        => 'ZM_EMAIL_HOST',
     default     => 'localhost',
-    description => 'The host address of your SMTP mail server',
+    description => 'Mail server',
     requires    => [
-    { name => 'ZM_OPT_EMAIL', value => '1' },
-    { name => 'ZM_OPT_MESSAGE', value => '1' }
+    { name => 'ZM_OPT_EMAIL', value => '1' }
     ],
     help        => q`
-      If you have chosen SMTP as the method by which to send
-      notification emails or messages then this option allows you to
-      choose which SMTP server to use to send them. The default of
-      localhost may work if you have the sendmail, exim or a similar
-      daemon running however you may wish to enter your ISP's SMTP
-      mail server here.
+      Gmail, Outlook and most other accounts need a password, which ZoneMinder cannot send by itself. Ask the person who installed ZoneMinder to follow [this guide](https://wiki.zoneminder.com/How_to_get_ssmtp_working_with_Zoneminder).
+
+      The SMTP server that emails and messages are sent through. The
+      default of localhost works if this computer runs a mail server
+      such as postfix, exim or sendmail.
       `,
     type        => $types{hostname},
-    category    => 'mail',
+    category    => 'mail/alerts',
   },
   {
     name        => 'ZM_FROM_EMAIL',
     default     => '',
-    description => 'The email address you wish your event notifications to originate from',
+    description => 'Send from',
     requires    => [
-    { name => 'ZM_OPT_EMAIL', value => '1' },
-    { name => 'ZM_OPT_MESSAGE', value => '1' }
+    { name => 'ZM_OPT_EMAIL', value => '1' }
     ],
     help        => q`
-      The emails or messages that will be sent to you informing you
-      of events can appear to come from a designated email address to
-      help you with mail filtering etc. An address of something like
-      ZoneMinder\@your.domain is recommended.
+      The sender that emails show.
+
+      Many mail servers accept only an address of their own here.
       `,
     type        => $types{email},
-    category    => 'mail',
+    category    => 'mail/alerts',
   },
   {
     name        => 'ZM_URL',
     default     => '',
-    description => 'The URL of your ZoneMinder installation',
+    description => 'Address of this ZoneMinder',
     requires    => [
-    { name => 'ZM_OPT_EMAIL', value => '1' },
-    { name => 'ZM_OPT_MESSAGE', value => '1' }
+    { name => 'ZM_OPT_EMAIL', value => '1' }
     ],
     help        => q`
-      The emails or messages that will be sent to you informing you
-      of events can include a link to the events themselves for easy
-      viewing. If you intend to use this feature then set this option
-      to the url of your installation as it would appear from where
-      you read your email, e.g. http://host.your.domain/zm.php.
+      Used for the links inside emails.
+
+      Type the address you use to open ZoneMinder where you read your
+      email, for example https://cameras.example.com/zm/index.php.
       `,
     type        => $types{url},
-    category    => 'mail',
+    category    => 'mail/alerts',
   },
   {
     name        => 'ZM_MAX_RESTART_DELAY',
@@ -2808,17 +2794,15 @@ our @options = (
   {
     name        => 'ZM_OPT_CONTROL',
     default     => '1',
-    description => 'Support controllable (e.g. PTZ) cameras',
+    description => 'Pan and tilt controls',
     help        => q`
-      ZoneMinder includes limited support for controllable cameras. A
-      number of sample protocols are included and others can easily
-      be added. If you wish to control your cameras via ZoneMinder
-      then select this option otherwise if you only have static
-      cameras or use other control methods then leave this option
-      off.
+      Shows controls for cameras that can move.
+
+      Each camera also needs its own control settings, on the Control
+      tab of its monitor.
       `,
     type        => $types{boolean},
-    category    => 'system',
+    category    => 'system/system',
   },
   {
     name        => 'ZM_OPT_TRIGGERS',
@@ -2836,20 +2820,16 @@ our @options = (
   {
     name        => 'ZM_CHECK_FOR_UPDATES',
     default     => '1',
-    description => 'Check with zoneminder.com for updated versions',
+    description => 'Check for new versions',
     help        => q`
-      From ZoneMinder version 1.17.0 onwards new versions are
-      expected to be more frequent. To save checking manually for
-      each new version ZoneMinder can check with the zoneminder.com
-      website to determine the most recent release. These checks are
-      infrequent, about once per week, and no personal or system
-      information is transmitted other than your current version
-      number. If you do not wish these checks to take place or your
-      ZoneMinder system has no internet access you can switch these
-      check off with this configuration variable
+      Asks zoneminder.com about once a day.
+
+      It sends your version number and no other information about you
+      or your system. Turn it off if this computer has no internet
+      access.
       `,
     type        => $types{boolean},
-    category    => 'system',
+    category    => 'system/system',
   },
   {
     name        => 'ZM_CSP_REPORT_URI',
@@ -2863,20 +2843,16 @@ our @options = (
   {
     name        => 'ZM_TELEMETRY_DATA',
     default     => '0',
-    description => 'Send usage information to ZoneMinder',
+    description => 'Share usage information',
     help        => q`
-      Enable collection of usage information of the local system and send
-      it to the ZoneMinder development team. This data will be used to
-      determine things like who and where our customers are, how big their
-      systems are, the underlying hardware and operating system, etc.
-      This is being done for the sole purpose of creating a better
-      product for our target audience. This script is intended to be
-      completely transparent to the end user, and can be disabled from
-      the web console under Options. For more details on what information
-      we collect, please refer to our [privacy](?view=privacy) statement.
+      Sends details of this system, such as its size and operating system, to the developers.
+
+      The developers use it to learn where ZoneMinder is used, how big
+      the systems are and what they run on. The [privacy](?view=privacy)
+      statement lists what is collected.
       `,
     type        => $types{boolean},
-    category    => 'telemetry',
+    category    => 'telemetry/system',
   },
   {
     name        => 'ZM_TELEMETRY_UUID',
@@ -2968,15 +2944,13 @@ our @options = (
   {
     name        => 'ZM_WEB_EVENT_SORT_ORDER',
     default     => 'asc',
-    description => 'Default order the event lists are sorted by',
+    description => 'List order',
     help        => q`
-      Events in lists can be initially ordered in any way you want.
-      This option controls what order (ascending or descending) is
-      used to sort them. You can modify this ordering from filters or
-      by clicking on headings in the lists themselves. Bear in mind
-      however that the 'Prev' and 'Next' links, when scrolling
-      through events, relate to the ordering in the lists and so not
-      always to time based ordering.
+      Which recordings come first in lists.
+
+      You can change the order of one list by clicking its headings or
+      with a filter. The Prev and Next links follow the order of the
+      list, which is not always the order of time.
       `,
     type        => {
       db_type     =>'string',
@@ -2984,34 +2958,26 @@ our @options = (
       pattern     =>qr|^([ad])|i,
       format      =>q( $1 =~ /^a/i ? 'asc' : 'desc' )
     },
-    category    => 'web',
+    category    => 'web/recordings',
   },
   {
     name        => 'ZM_WEB_EVENTS_PER_PAGE',
     default     => '25',
-    description => 'How many events to list per page in paged mode',
-    help        => q`
-      In the event list view you can either list all events or just a
-      page at a time. This option controls how many events are listed
-      per page in paged mode and how often to repeat the column
-      headers in non-paged mode.
-      `,
+    description => 'Recordings shown on each page',
     type        => $types{integer},
-    category    => 'web',
+    category    => 'web/recordings',
   },
   {
     name        => 'ZM_WEB_LIST_THUMBS',
     default     => '1',
-    description => 'Display mini-thumbnails of event images in event lists and on console',
+    description => 'Small pictures in lists',
     help        => q`
-      Originally the event lists and console just displayed text details of the
-      events and monitors to save space and time. By switching this option on you
-      can also display small thumbnails to help you identify events or cameras
-      of interest. The size of these thumbnails is controlled by the
-      following two options.
+      Shows a picture of each recording and camera.
+
+      The following two options set their size.
       `,
     type        => $types{boolean},
-    category    => 'web',
+    category    => 'web/recordings',
   },
   {
     name        => 'ZM_WEB_LIST_THUMB_WIDTH',
@@ -4175,7 +4141,6 @@ our @options = (
       `,
     requires    => [
       { name => 'ZM_OPT_EMAIL', value => '1' },
-      { name => 'ZM_OPT_MESSAGE', value => '1' },
       { name => 'ZM_NEW_MAIL_MODULES', value => '1' }
     ],
     help        => q`

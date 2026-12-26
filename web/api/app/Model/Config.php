@@ -59,6 +59,16 @@ class Config extends AppModel {
 		return true;
 	}
 
+	// mail/alerts is the tab mail and a simple Options page. Only the tab is part of the API.
+	public function afterFind($results, $primary = false) {
+		foreach ($results as &$result) {
+			if (isset($result['Config']['Category'])) {
+				$result['Config']['Category'] = explode('/', $result['Config']['Category'])[0];
+			}
+		}
+		return $results;
+	}
+
 	// Add a find method for returning a hash of the Config table.
 	// This is used for the Options view.
 	public $findMethods = array('hash' =>  true);
