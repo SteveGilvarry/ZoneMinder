@@ -46,9 +46,9 @@ const CAMERA_TEST_BRANDS = [
     'paths'=>['/videoMain', '/videoSub']],
 ];
 
-// The one address to use for a host name or address, or null when it is not
-// known or is not somewhere a camera can be: this machine, a multicast group,
-// or where a cloud provider keeps a machine's credentials.
+// The one address to use for a host name or address. '' when the name is not
+// known, and null when it is not somewhere a camera can be: this machine, a
+// multicast group, or where a cloud provider keeps a machine's credentials.
 function cameraTestResolve(string $host): ?string {
   if (preg_match('/^\[(.*)\]$/D', $host, $matches)) $host = $matches[1];
   if (!filter_var($host, FILTER_VALIDATE_IP)) {
@@ -58,7 +58,7 @@ function cameraTestResolve(string $host): ?string {
       $host = $addresses[0];
     } else {
       $records = @dns_get_record($host, DNS_AAAA);
-      if (!$records) return null;
+      if (!$records) return '';
       $host = $records[0]['ipv6'];
     }
   }
@@ -128,6 +128,21 @@ function cameraTestBrandLinks(string $host, string $manufacturer, int $channel):
     }
   }
   return $links;
+}
+
+// Which entry of CAMERA_TEST_BRANDS a link has the form of, and its channel.
+// Null if none.
+function cameraTestPastedBrand(string $url): ?array {
+  $parts = parse_url($url);
+  $path = ($parts['path'] ?? '').(isset($parts['query']) ? '?'.$parts['query'] : '');
+  foreach (CAMERA_TEST_BRANDS as $brand => $usual) {
+    foreach ($usual['paths'] as $form) {
+      $pattern = strtr(preg_quote($form, '#'), ['\{cc\}'=>'(\d\d)', '\{c\}'=>'(\d+)']);
+      // A path may have a query added. A form with a query of its own is whole.
+      if (preg_match('#^'.$pattern.'(?:[?&].*)?$#Di', $path, $matches)) return [$brand, (int)($matches[1] ?? 1)];
+    }
+  }
+  return null;
 }
 
 // Which of the ports are open, or null when nothing at the address answers at

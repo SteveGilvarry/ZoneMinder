@@ -30,13 +30,15 @@ function check($name, $got, $expected) {
 // Which addresses
 foreach (array('127.0.0.1', '127.1.2.3', '127.1', '2130706433', 'localhost', '0.0.0.0', '0.1.2.3', '::1', '[::1]', '::',
   '::ffff:127.0.0.1', '::ffff:7f00:1', '::127.0.0.1', '169.254.169.254', '::ffff:169.254.169.254', '100.100.100.200', 'fd00:ec2::254',
-  '224.0.0.1', '255.255.255.255', 'ff02::1', '', 'a b', 'fe80::1%lo0', '-x', "10.0.0.5\n", 'cam/../x', 'no-such-host.invalid') as $host) {
+  '224.0.0.1', '255.255.255.255', 'ff02::1', '', 'a b', 'fe80::1%lo0', '-x', "10.0.0.5\n", 'cam/../x') as $host) {
   check('refused: '.json_encode($host), cameraTestResolve($host), null);
 }
 foreach (array('192.168.1.20'=>'192.168.1.20', '10.0.0.5'=>'10.0.0.5', '169.254.10.20'=>'169.254.10.20', '[fd12::20]'=>'fd12::20',
   'FD12:0::20'=>'fd12::20', '::ffff:10.0.0.5'=>'10.0.0.5') as $host=>$ip) {
   check('allowed: '.$host, cameraTestResolve($host), $ip);
 }
+
+check('a name nobody knows', cameraTestResolve('no-such-host.invalid'), '');
 
 check('the host becomes the checked address', cameraTestUrl('rtsp://cam.lan:8554/a?b=c&d=%20#e', '10.0.0.5'), 'rtsp://10.0.0.5:8554/a?b=c&d=%20#e');
 check('an IPv6 address gets brackets', cameraTestUrl('http://cam.lan/a', 'fd12::20'), 'http://[fd12::20]/a');
@@ -72,6 +74,12 @@ check('no brand: all of them, Hikvision first', array(count($all) >= 16, $all[0]
 $groups = array();
 foreach ($all as $link) if (end($groups) !== $link['brand']) $groups[] = $link['brand'];
 check('each brand together', $groups, array_values(array_unique($groups)));
+
+check('a pasted link of a known form', cameraTestPastedBrand('rtsp://cam/Streaming/Channels/302?x=1'), array('hikvision', 3));
+check('letters of either size', cameraTestPastedBrand('rtsp://cam/streaming/channels/102'), array('hikvision', 1));
+check('with a query', cameraTestPastedBrand('rtsp://cam:554/cam/realmonitor?channel=2&subtype=1'), array('dahua', 2));
+check('with two digits', cameraTestPastedBrand('rtsp://cam/h264Preview_12_sub'), array('reolink-old', 12));
+check('a pasted link of no known form', cameraTestPastedBrand('rtsp://cam/live/ch0'), null);
 
 // Ports. Nothing here leaves this machine.
 $open = stream_socket_server('tcp://127.0.0.1:0');
