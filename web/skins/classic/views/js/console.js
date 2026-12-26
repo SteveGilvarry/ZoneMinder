@@ -406,7 +406,7 @@ function scanNetwork(element) {
 }
 function addMonitor(element) {
   if (user.Monitors == 'Create') {
-    window.location.assign('?view=monitor');
+    window.location.assign('?view=add_camera');
   } else {
     alert('Need create monitors privilege');
   }

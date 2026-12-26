@@ -87,10 +87,10 @@ test('no stray top level parameters are created', () => {
   keys.forEach((k) => assert.ok(k === 'view' || k.startsWith('newMonitor['), k));
 });
 
-test('the toolbar Add New Monitor button opens a blank monitor', () => {
+test('the toolbar Add New Monitor button opens the Add camera page', () => {
   const page = load();
   page.api.addMonitor({getAttribute: () => null});
-  assert.deepStrictEqual(page.navigated, ['?view=monitor']);
+  assert.deepStrictEqual(page.navigated, ['?view=add_camera']);
 });
 
 console.log(passed + ' passed, ' + failed + ' failed');

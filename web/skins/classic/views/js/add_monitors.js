@@ -98,7 +98,7 @@ function onvif_probe() {
 function addMonitor(btn) {
   url = btn.getAttribute('data-url');
   if (!url) {
-    window.location.assign('?view=monitor');
+    window.location.assign('?view=add_camera');
     return;
   }
   if (!ProbeResults[url]) {
