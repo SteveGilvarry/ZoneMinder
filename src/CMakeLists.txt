@@ -13,6 +13,7 @@ set(ZM_BIN_SRC_FILES
   zm_camera_clock.cpp
   zm_camera.cpp
   zm_camera_size.cpp
+  zm_camera_test.cpp
   zm_comms.cpp
   zm_config.cpp
   zm_crypt.cpp

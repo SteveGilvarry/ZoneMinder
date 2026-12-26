@@ -1,0 +1,250 @@
+/*
+ * This file is part of the ZoneMinder Project. See AUTHORS file for Copyright information
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+#include "zm_catch2.h"
+
+#include "zm_camera_test.h"
+#include "zm_image.h"
+#include "zm_tcp_server.h"
+
+extern "C" {
+#include <libavutil/error.h>
+}
+
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <iterator>
+#include <mutex>
+#include <string>
+#include <vector>
+
+using namespace std::chrono_literals;
+using Catch::Matchers::WithinAbs;
+
+namespace {
+
+CameraTestLink Clip(const std::string &name) {
+  return {(std::filesystem::path(ZM_SOURCE_DIR) / "tests" / "data" / "mp4" / name).string(), "", ""};
+}
+
+CameraTestLimits Quick() {
+  CameraTestLimits limits;
+  limits.connect = 2s;
+  limits.picture = 3s;
+  limits.hold = 1s;
+  return limits;
+}
+
+// Answers each RTSP or HTTP request with what reply returns, and keeps them
+class ScriptedServer : public TcpServer {
+ public:
+  explicit ScriptedServer(std::function<std::string(const std::string &)> reply) : reply_(std::move(reply)) { Run(); }
+  ~ScriptedServer() override { Shutdown(); }
+
+  int Count(const std::string &text) const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    int count = 0;
+    for (const std::string &request : requests_)
+      count += request.find(text) != std::string::npos;
+    return count;
+  }
+  std::string Url(const std::string &scheme, const std::string &host = "127.0.0.1") const {
+    return scheme + "://" + host + ":" + std::to_string(Port()) + "/live";
+  }
+
+ protected:
+  void Serve(int client) override {
+    std::string pending;
+    while (!stop_) {
+      pollfd waiting = {client, POLLIN, 0};
+      if (::poll(&waiting, 1, 50) <= 0)
+        continue;
+      char data[2048];
+      ssize_t bytes = ::recv(client, data, sizeof(data), 0);
+      if (bytes <= 0)
+        return;
+      pending.append(data, bytes);
+      size_t end;
+      while ((end = pending.find("\r\n\r\n")) != std::string::npos) {
+        const std::string request = pending.substr(0, end + 2);
+        pending.erase(0, end + 4);
+        {
+          std::lock_guard<std::mutex> lock(mutex_);
+          requests_.push_back(request);
+        }
+        const std::string answer = reply_(request);
+        ::send(client, answer.data(), answer.size(), MSG_NOSIGNAL);
+      }
+    }
+  }
+
+ private:
+  std::function<std::string(const std::string &)> reply_;
+  mutable std::mutex mutex_;
+  std::vector<std::string> requests_;
+};
+
+std::string Rtsp(const std::string &request, const std::string &status, const std::string &headers = "") {
+  size_t at = request.find("CSeq: ");
+  const std::string cseq = request.substr(at, request.find("\r\n", at) - at);
+  return "RTSP/1.0 " + status + "\r\n" + cseq + "\r\n" + headers + "\r\n";
+}
+
+const std::string kDigest = "WWW-Authenticate: Digest realm=\"cam\", nonce=\"abc123\"\r\n";
+
+// Allows OPTIONS without a login, as cameras do, and refuses the rest
+std::string RefuseLogin(const std::string &request) {
+  if (request.rfind("OPTIONS", 0) == 0)
+    return Rtsp(request, "200 OK", "Public: DESCRIBE, SETUP, PLAY\r\n");
+  return Rtsp(request, "401 Unauthorized", kDigest);
+}
+
+// A clip as an HTTP reply
+std::string Mp4Reply() {
+  std::ifstream file(Clip("sidx-moof.mp4").url, std::ios::binary);
+  const std::string body{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+  return "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Type: video/mp4\r\nContent-Length: "
+         + std::to_string(body.size()) + "\r\n\r\n" + body;
+}
+
+std::string HttpRedirect(const std::string &location) {
+  return "HTTP/1.1 302 Found\r\nContent-Length: 0\r\nLocation: " + location + "\r\n\r\n";
+}
+
+}  // namespace
+
+TEST_CASE("CameraTestOpen measures a stream", "[camera_test]") {
+  SECTION("H.265 without sound") {
+    CameraTestStream stream = CameraTestOpen(Clip("hevc-gop.mp4"), Quick());
+    CHECK(stream.reason == "");
+    CHECK(stream.width == 160);
+    CHECK(stream.height == 120);
+    CHECK(stream.bits == 8);
+    CHECK(stream.codec == "hevc");
+    CHECK(stream.audio == "");
+    CHECK_THAT(stream.fps, WithinAbs(25.0, 0.5));
+    CHECK(stream.jpeg.substr(0, 2) == "\xFF\xD8");
+  }
+  SECTION("10-bit") {
+    CameraTestStream stream = CameraTestOpen(Clip("ten-bit.mp4"), Quick());
+    CHECK(stream.reason == "");
+    CHECK(stream.bits == 10);
+    CHECK_THAT(stream.fps, WithinAbs(10.0, 0.5));
+  }
+  SECTION("pictures that arrive out of order") {
+    CHECK_THAT(CameraTestOpen(Clip("bframes.mp4"), Quick()).fps, WithinAbs(10.0, 0.5));
+  }
+  SECTION("with sound") {
+    CameraTestStream stream = CameraTestOpen(Clip("sidx-moof.mp4"), Quick());
+    CHECK(stream.codec == "h264");
+    CHECK(stream.audio == "aac");
+  }
+}
+
+TEST_CASE("CameraTestJpeg shrinks a large picture", "[camera_test]") {
+  av_frame_ptr frame{av_frame_alloc()};
+  frame->format = AV_PIX_FMT_YUV420P;
+  frame->width = 3840;
+  frame->height = 2160;
+  REQUIRE(av_frame_get_buffer(frame.get(), 32) == 0);
+  memset(frame->data[0], 90, static_cast<size_t>(frame->linesize[0]) * 2160);
+  memset(frame->data[1], 128, static_cast<size_t>(frame->linesize[1]) * 1080);
+  memset(frame->data[2], 128, static_cast<size_t>(frame->linesize[2]) * 1080);
+
+  const std::string jpeg = CameraTestJpeg(frame.get());
+  Image image;
+  REQUIRE(image.DecodeJpeg(reinterpret_cast<const JOCTET *>(jpeg.data()), jpeg.size(),
+                           ZM_COLOUR_RGB32, ZM_SUBPIX_ORDER_RGBA));
+  CHECK(image.Width() == 960);
+  CHECK(image.Height() == 540);
+}
+
+TEST_CASE("CameraTestReason sorts FFmpeg errors", "[camera_test]") {
+  CHECK(CameraTestReason(AVERROR_HTTP_UNAUTHORIZED) == "login");
+  CHECK(CameraTestReason(AVERROR_HTTP_FORBIDDEN) == "login");
+  CHECK(CameraTestReason(AVERROR_HTTP_NOT_FOUND) == "not_found");
+  CHECK(CameraTestReason(AVERROR(ECONNREFUSED)) == "no_answer");
+  CHECK(CameraTestReason(AVERROR(ETIMEDOUT)) == "no_answer");
+  CHECK(CameraTestReason(AVERROR(EHOSTUNREACH)) == "no_answer");
+  CHECK(CameraTestReason(AVERROR_EXIT) == "no_answer");
+  CHECK(CameraTestReason(AVERROR_HTTP_OTHER_4XX) == "camera_error");
+  CHECK(CameraTestReason(AVERROR_HTTP_SERVER_ERROR) == "camera_error");
+}
+
+TEST_CASE("CameraTestOpen gives up on a camera that says nothing", "[camera_test]") {
+  SilentServer camera;
+  CameraTestLimits limits = Quick();
+  limits.connect = 300ms;
+  const auto start = std::chrono::steady_clock::now();
+  CameraTestStream stream = CameraTestOpen(
+      {"rtsp://127.0.0.1:" + std::to_string(camera.Port()) + "/live", "", ""}, limits);
+  CHECK(stream.reason == "no_answer");
+  CHECK(std::chrono::steady_clock::now() - start < 2s);
+}
+
+TEST_CASE("CameraTestOpen tries a refused login once", "[camera_test]") {
+  ScriptedServer camera(RefuseLogin);
+  CHECK(CameraTestOpen({camera.Url("rtsp"), "admin", "wrong"}, Quick()).reason == "login");
+  CHECK(camera.Count("DESCRIBE") == 2);
+  CHECK(camera.Count("Authorization:") == 1);
+}
+
+TEST_CASE("CameraTestOpen reports a missing stream", "[camera_test]") {
+  ScriptedServer camera([](const std::string &request) { return Rtsp(request, "404 Not Found"); });
+  CHECK(CameraTestOpen({camera.Url("rtsp"), "admin", "secret"}, Quick()).reason == "not_found");
+}
+
+TEST_CASE("CameraTestOpen sends a login with punctuation unchanged", "[camera_test]") {
+  ScriptedServer camera([](const std::string &request) {
+    return Rtsp(request, "401 Unauthorized", "WWW-Authenticate: Basic realm=\"cam\"\r\n");
+  });
+  CameraTestOpen({camera.Url("rtsp"), "ad'min", "p@ss:w/r %d"}, Quick());
+  CHECK(camera.Count("Authorization: Basic YWQnbWluOnBAc3M6dy9yICVk\r\n") == 1);
+}
+
+TEST_CASE("CameraTestOpen does not follow an RTSP redirect to another host", "[camera_test]") {
+  ScriptedServer other(RefuseLogin);
+  ScriptedServer camera([&](const std::string &request) {
+    if (request.find("Authorization:") != std::string::npos)
+      return Rtsp(request, "302 Moved Temporarily", "Location: " + other.Url("rtsp", "localhost") + "\r\n");
+    return RefuseLogin(request);
+  });
+  CHECK(CameraTestOpen({camera.Url("rtsp"), "admin", "secret"}, Quick()).reason == "camera_error");
+  CHECK(camera.Count("Authorization:") == 1);
+  CHECK(other.Count("RTSP/1.0") == 0);
+}
+
+TEST_CASE("CameraTestOpen shows nothing from an HTTP redirect to another host", "[camera_test]") {
+  ScriptedServer other([](const std::string &) { return Mp4Reply(); });
+  ScriptedServer camera([&](const std::string &) { return HttpRedirect(other.Url("http", "localhost")); });
+  CameraTestStream stream = CameraTestOpen({camera.Url("http"), "admin", "secret"}, Quick());
+  CHECK(stream.reason == "camera_error");
+  CHECK(stream.jpeg == "");
+  CHECK(camera.Count("GET") == 1);
+  CHECK(other.Count("Authorization:") == 0);
+}
+
+TEST_CASE("CameraTestOpen follows an HTTP redirect within the camera", "[camera_test]") {
+  ScriptedServer camera([](const std::string &request) {
+    return request.find("GET /live") == 0 ? HttpRedirect("/video") : Mp4Reply();
+  });
+  CameraTestStream stream = CameraTestOpen({camera.Url("http"), "", ""}, Quick());
+  CHECK(stream.reason == "");
+  CHECK(stream.width == 160);
+}
