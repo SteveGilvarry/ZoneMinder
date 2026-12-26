@@ -102,6 +102,12 @@ foreach (['', 'file:///etc/passwd', 'rtsp://a:b@10.0.0.5/main', '/dev/video0', '
   check('refused link: '.$url, addCameraMonitor(['record'=>$url] + $post), null);
   if ($url) check('refused second link: '.$url, addCameraMonitor(['motion'=>$url] + $post), null);
 }
+// The full form takes over what there is, tested or not
+$values = addCameraValues(['name'=>'', 'record'=>'rtsp://10.0.0.5/', 'motion'=>''] + $post);
+check('no name leaves the one the form suggests', array_key_exists('Name', $values), false);
+check('an address by itself', [$values['Path'], $values['SecondPath'], $values['User'], $values['AutoResolution']], ['rtsp://10.0.0.5/', '', 'admin', 1]);
+check('nothing typed', addCameraValues([])['Path'], '');
+check('a link that is not one', addCameraValues(['record'=>'file:///etc/passwd', 'motion'=>['a'], 'recording'=>'x'] + $post)['Path'], '');
 check('refused recording mode', addCameraMonitor(['recording'=>'Sometimes'] + $post), null);
 
 // What is already added

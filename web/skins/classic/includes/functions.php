@@ -107,12 +107,14 @@ echo output_cache_busted_stylesheet_links(array(
     'assets/bootstrap-table/bootstrap-table.min.css',
     'assets/bootstrap-table/extensions/page-jump-to/bootstrap-table-page-jump-to.min.css',
     'css/base/skin.css',
+    'css/base/simple.css',
     'css/base/views/'.$basename.'.css',
   ), true);
 
   if ( $css != 'base' ) {
     echo output_link_if_exists(array(
       'css/'.$css.'/skin.css',
+      'css/'.$css.'/simple.css',
       'css/'.$css.'/views/'.$basename.'.css',
       'css/'.$css.'/jquery-ui-theme.css',
     ));

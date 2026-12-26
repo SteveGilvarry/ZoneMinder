@@ -1,0 +1,103 @@
+#content.simple.addCamera { padding: 28px 40px 40px; }
+.addCamera .columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: 56px;
+  max-width: 1180px;
+  margin-top: 24px;
+}
+.addCamera .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.addCamera .password { position: relative; display: block; }
+.addCamera .password input { padding-right: 68px; }
+.addCamera .password .link { position: absolute; right: 12px; top: 0; height: 100%; margin: 0; padding: 0; font-size: 14px; }
+
+.addCamera .summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 12px 14px;
+  margin-bottom: 20px;
+  overflow-wrap: anywhere;
+}
+.addCamera .summary .help { display: block; margin: 0; }
+
+.addCamera .steps { margin: 0 0 14px; }
+.addCamera .steps li { display: flex; gap: 12px; align-items: center; padding: 7px 0; color: var(--muted); }
+.addCamera .steps li::before {
+  content: "";
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+.addCamera .steps li.done { color: inherit; }
+.addCamera .steps li.done::before { content: "\2713"; color: var(--paper); background: var(--good); border-color: var(--good); }
+.addCamera .steps li.now { color: inherit; font-weight: 600; }
+.addCamera .steps li.now::before { border-width: 3px; border-top-color: var(--accent); animation: addCameraTurn 1s linear infinite; }
+@keyframes addCameraTurn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .addCamera .steps li.now::before { animation: none; } }
+
+.addCamera .choices { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--edge); border-radius: 4px; overflow: hidden; }
+.addCamera .choices label { position: relative; margin: 0; font-weight: 400; font-size: 14.5px; text-align: center; border-left: 1px solid var(--edge); }
+.addCamera .choices label:first-child { border-left: 0; }
+.addCamera .choices input { position: absolute; top: 0; left: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.addCamera .choices span { display: block; padding: 10px 6px; height: 100%; }
+.addCamera .choices input:checked + span { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.addCamera .choices input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: -5px; }
+
+.addCamera .found { margin: 12px 0; border-top: 1px solid var(--line); }
+.addCamera .found li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.addCamera .found .help { display: block; margin: 0; }
+.addCamera .found .right { text-align: right; flex: none; max-width: 50%; }
+
+.addCamera .empty { border: 1px dashed var(--edge); border-radius: 4px; aspect-ratio: 16 / 9; display: grid; place-items: center; text-align: center; color: var(--muted); }
+.addCamera .picture { display: block; width: 100%; max-height: 60vh; object-fit: contain; border-radius: 4px; background: #1d262e; }
+.addCamera .works { margin: 16px 0 12px; color: var(--good); }
+.addCamera .use { display: flex; gap: 18px; align-items: flex-start; }
+.addCamera .use img, .addCamera .added img { width: 150px; flex: none; border-radius: 3px; background: #1d262e; }
+.addCamera .pick { margin: 16px 0 8px; }
+.addCamera .pick legend { font-size: 17px; margin-bottom: 8px; }
+.addCamera .pick label { display: flex; gap: 12px; padding: 6px 0; margin: 0; font-weight: 400; }
+.addCamera .pick label.off { color: var(--muted); }
+.addCamera .pick input { width: 20px; height: 20px; flex: none; margin: 2px 0 0; accent-color: var(--accent); }
+.addCamera .pick .help { display: block; margin: 0; }
+
+.addCamera .tip { border-left: 4px solid var(--accent); padding: 2px 0 4px 22px; }
+.addCamera .tip h2 { margin-bottom: 10px; }
+.addCamera .tip li { display: list-item; list-style: disc outside; margin: 0 0 7px 20px; }
+.addCamera .tip ol li { list-style: decimal outside; }
+.addCamera details { margin-top: 14px; color: var(--muted); font-size: 13.5px; }
+.addCamera details pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0 0; padding: 10px 12px; background: var(--panel); color: var(--ink); border-radius: 4px; }
+
+.addCamera .many { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.addCamera .many .below { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 34px; margin-top: 8px; }
+.addCamera .many .picture { aspect-ratio: 16 / 9; }
+.addCamera .many .help { margin: 0; }
+
+.addCamera .added { display: flex; gap: 20px; align-items: center; max-width: 1180px; margin-top: 22px; padding: 16px; background: var(--good-paper); border-radius: 4px; }
+.addCamera .added img { width: 190px; }
+.addCamera .added h2 { color: var(--good); }
+.addCamera .notice { border-left: 4px solid var(--accent); background: var(--panel); padding: 10px 14px; margin: 0 0 20px; }
+.addCamera .notice.bad { border-color: var(--wrong); }
+/* skin.css sets the top margin of every #content p */
+#content.addCamera p.foot { margin: 26px 0 0; }
+
+@media (max-width: 700px) {
+  #content.simple.addCamera { padding: 20px 16px; }
+  .addCamera .columns { grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 18px; }
+  .addCamera .columns[data-left=checking] .rightSide { display: none; }
+  .addCamera .two { grid-template-columns: minmax(0, 1fr); }
+  .addCamera .summary { display: block; }
+  .addCamera .summary .link { margin: 0; padding: 10px 0 2px; }
+  .addCamera .password .link { display: block; margin: 0; padding: 0 0 0 12px; }
+  .addCamera .many { grid-template-columns: 1fr; }
+  .addCamera .use img, .addCamera .added img { width: 110px; }
+  .addCamera .choices span { padding: 12px 4px; }
+}

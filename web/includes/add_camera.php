@@ -55,17 +55,23 @@ function addCameraMemory(int $width, int $height): int {
 // What the page sends, as the newMonitor that includes/actions/monitor.php
 // saves. Null if something is wrong with it, which the page never sends.
 function addCameraMonitor(array $post): ?array {
+  $monitor = addCameraValues($post);
+  if (!isset($monitor['Name']) or $monitor['Path'] === '' or $monitor['Recording'] !== ($post['recording'] ?? '')) return null;
+  if (($post['motion'] ?? '') !== '' and $post['motion'] !== $post['record'] and $monitor['SecondPath'] === '') return null;
+  return $monitor;
+}
+
+// The same for the full form, which can take over a camera before it has been
+// tested. What is missing or wrong is left out.
+function addCameraValues(array $post): array {
   $text = function($name) use ($post) { return is_string($post[$name] ?? null) ? $post[$name] : ''; };
-  $record = $text('record');
-  $motion = $text('motion') === $record ? '' : $text('motion');
-  $name = trim($text('name'));
-  if ($name === '' or !in_array($text('recording'), ['Always', 'OnMotion', 'None'], true)) return null;
   // Any address will do for this: it checks the form, not where it leads
-  if (cameraTestUrl($record, '192.0.2.1') === null) return null;
-  if ($motion !== '' and cameraTestUrl($motion, '192.0.2.1') === null) return null;
+  $link = function($name) use ($text) { return cameraTestUrl($text($name), '192.0.2.1') === null ? '' : $text($name); };
+  $record = $link('record');
+  $motion = $link('motion') === $record ? '' : $link('motion');
 
   $monitor = [
-    'Name' => $name,
+    'Name' => trim($text('name')),
     'Type' => 'Ffmpeg',
     // Before the login, or one in the link would win over the one typed
     'Path' => $record,
@@ -84,13 +90,14 @@ function addCameraMonitor(array $post): ?array {
     'Analysing' => 'Always',
     'AnalysisSource' => $motion !== '' ? 'Secondary' : 'Primary',
     'AnalysisFPSLimit' => 2,
-    'Recording' => $text('recording'),
+    'Recording' => in_array($text('recording'), ['Always', 'OnMotion', 'None'], true) ? $text('recording') : 'Always',
     // With key frames only and no second stream, motion detection would miss
     // most of what changes
     'Decoding' => $motion !== '' ? 'KeyFrames+Ondemand' : 'Always',
     'SectionLengthWarn' => 1,
     'Go2RTCDisableBackChannel' => 1,
   ];
+  if ($monitor['Name'] === '') unset($monitor['Name']);
   // zmc needs room for the pictures from one key frame to the next. 121 is the
   // default. The limit is for a camera that said something odd.
   $buffers = min(2 * (int)$text('gap'), 2000);

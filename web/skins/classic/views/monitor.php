@@ -108,6 +108,11 @@ if (ZM_OPT_X10 && empty($x10Monitor)) {
 function fourcc($a, $b, $c, $d) {
   return ord($a) | (ord($b) << 8) | (ord($c) << 16) | (ord($d) << 24);
 }
+if ($thisNewMonitor and isset($_POST['addCamera']) and is_array($_POST['addCamera'])) {
+  # From the Add camera page, with what was typed there
+  require_once('includes/add_camera.php');
+  $_REQUEST['newMonitor'] = addCameraValues($_POST['addCamera']);
+}
 if (isset($_REQUEST['newMonitor'])) {
   # Update the monitor object with whatever has been set so far.
   # A posted form omits unticked checkboxes, so they must not keep the stored

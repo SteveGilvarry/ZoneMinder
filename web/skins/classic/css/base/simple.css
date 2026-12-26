@@ -1,0 +1,118 @@
+/* The pages for people who are new to ZoneMinder: Add a camera and the simple
+   Options pages. Everything is inside .simple, so no other page changes. */
+.simple {
+  --ink: #26313b;
+  --muted: #5b6975;
+  --paper: #ffffff;
+  --panel: #f3f5f7;
+  --line: #d5dce2;
+  --edge: #6f7d89;
+  --accent: #2479b5;
+  --on-accent: #ffffff;
+  --good: #217a45;
+  --good-paper: #eef6f0;
+  --wrong: #b3261e;
+  --mark: #ffe59a;
+}
+#content.simple {
+  text-align: left;
+  color: var(--ink);
+  background: var(--paper);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.simple *, .simple *::before, .simple *::after {
+  box-sizing: border-box;
+}
+.simple [hidden] {
+  display: none !important;
+}
+.simple h1, .simple h2 {
+  margin: 0;
+  text-align: left;
+  color: var(--ink);
+  font-weight: 600;
+}
+.simple h1 { font-size: 24px; }
+.simple h2 { font-size: 17px; }
+.simple h1:focus, .simple h2:focus { outline: none; }
+.simple p { margin: 0 0 10px; color: inherit; }
+.simple ul, .simple ol { margin: 0; padding: 0; list-style: none; }
+.simple a, .simple .link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.simple .link {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: none;
+  font: inherit;
+  line-height: inherit;
+  text-transform: none;
+  cursor: pointer;
+}
+.simple label, .simple .label, .simple legend {
+  display: block;
+  margin: 0 0 5px;
+  padding: 0;
+  width: auto;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--ink);
+}
+.simple fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.simple .help { color: var(--muted); font-size: 13.5px; margin: 5px 0 0; font-weight: 400; }
+.simple input[type=text], .simple input[type=password], .simple input[type=email],
+.simple input[type=url], .simple input[type=number], .simple select {
+  width: 100%;
+  height: 42px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background-color: var(--paper);
+  color: var(--ink);
+  font-size: 15px;
+}
+.simple input[aria-invalid=true] { border: 2px solid var(--wrong); }
+.simple .error { color: var(--wrong); font-weight: 600; font-size: 14px; margin: 6px 0 0; }
+.simple :is(a, button, input, select, summary, [tabindex="0"]):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.simple .button, .simple a.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  margin: 0;
+  padding: 0 20px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-transform: none;
+  text-decoration: none;
+  cursor: pointer;
+}
+.simple .button.quiet, .simple a.button.quiet { background: var(--paper); color: var(--accent); }
+.simple .button.small { min-height: 34px; padding: 0 14px; font-size: 14px; }
+.simple .button:disabled { opacity: .5; cursor: default; }
+.simple .row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin: 0; }
+.simple .field { margin-bottom: 20px; }
+
+/* On a phone everything that is pressed is 44 pixels high */
+@media (max-width: 700px) {
+  #content.simple { font-size: 16px; }
+  .simple input[type=text], .simple input[type=password], .simple input[type=email],
+  .simple input[type=url], .simple input[type=number], .simple select { font-size: 16px; height: 46px; }
+  .simple .button, .simple .button.small { min-height: 44px; }
+  .simple .link, .simple p > a { display: inline-block; padding: 11px 0; margin: -11px 0; }
+}

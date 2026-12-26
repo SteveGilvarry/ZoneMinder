@@ -1,0 +1,14 @@
+.simple {
+  --ink: #dddddd;
+  --muted: #a9b4bd;
+  --paper: #222222;
+  --panel: #2c2c2c;
+  --line: #444444;
+  --edge: #8a959e;
+  --accent: #58b3ec;
+  --on-accent: #10202b;
+  --good: #7fcf9b;
+  --good-paper: #22332a;
+  --wrong: #ff8f86;
+  --mark: #6b5a16;
+}

@@ -61,6 +61,7 @@ function ajaxError($message, $code=200) { exit(json_encode(["status"=>$code])); 
 function ajaxResponse($result) { exit(json_encode($result)); }
 function random_colour() { return "#123456"; }
 function validHtmlStr($s) { return $s; }
+function zm_session_start() { @session_start(); }
 function canCreate($area) { global $who; return $who != "viewer"; }
 $user = new class { function unviewableMonitorIds() { global $who; return $who == "restricted" ? [3] : []; } };
 $error_message = "";
