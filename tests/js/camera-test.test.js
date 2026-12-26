@@ -168,6 +168,22 @@ test('the first brand that works ends the guessing', async () => {
   assert.deepStrictEqual(camera.log, ['find', 'open /h1', 'open /d1', 'open /d2', 'hold /d1 /d2']);
 });
 
+test('the usual links are left out when the camera listed two sizes itself', async () => {
+  const links = [link('/101?profile=1'), link('/102?profile=2'), ...usual('hikvision', '/101', '/102')];
+  const streams = {'/101?profile=1': good(3840, 2160), '/102?profile=2': good(640, 360), '/101': good(3840, 2160), '/102': good(640, 360)};
+  const camera = makeCamera({links, streams});
+  assert.strictEqual((await camera.test()).reason, '');
+  assert.deepStrictEqual(camera.log, ['find', 'open /101?profile=1', 'open /102?profile=2', 'hold /101?profile=1 /102?profile=2']);
+});
+test('and tried when it listed one, or two that are the same size', async () => {
+  for (const size of [null, good(3840, 2160)]) {
+    const links = [link('/101?profile=1'), link('/x'), ...usual('hikvision', '/101', '/102')];
+    const camera = makeCamera({links, streams: {'/101?profile=1': good(3840, 2160), '/x': size || undefined, '/101': good(3840, 2160), '/102': good(640, 360)}});
+    const result = await camera.test();
+    assert.strictEqual(path(result.motion.url), '/102');
+  }
+});
+
 test('nothing more is tried on a port that does not answer', async () => {
   const foscam = {...usual('foscam', '/videoMain')[0], url: 'rtsp://cam:88/videoMain'};
   const camera = makeCamera({links: [...usual('hikvision', '/h1', '/h2'), ...usual('dahua', '/d1'), foscam],

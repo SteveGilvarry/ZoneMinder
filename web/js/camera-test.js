@@ -170,9 +170,17 @@ async function testCamera({address, username = '', password = '', source = null,
       const stream = await open(link);
       if (!stream || stream.reason === 'login') return;
       if (stream.reason === '') {
-        if (link.from === 'brand') waiting = waiting.filter((other) => other.brand === link.brand);
-        total = opened.length + waiting.length;
-        await openAll(waiting, 2);
+        const usual = waiting.filter((other) => other.from === 'brand' && (link.from !== 'brand' || other.brand === link.brand));
+        const listed = waiting.filter((other) => other.from !== 'brand');
+        total = opened.length + listed.length;
+        await openAll(listed, 2);
+        // The usual links lead to the same streams as the ones a camera lists,
+        // so they are only of use when it did not list a large and a small one
+        const sizes = new Set(opened.filter((other) => other.reason === '').map((other) => other.width * other.height));
+        if (sizes.size < 2) {
+          total = opened.length + usual.length;
+          await openAll(usual, 2);
+        }
         return;
       }
       if (stream.reason === 'no_answer') waiting = waiting.filter((other) => host(other) !== host(link));
