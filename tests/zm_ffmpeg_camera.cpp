@@ -23,6 +23,7 @@
 #include "zm_time.h"
 #include "zm_utils.h"
 
+#include <fcntl.h>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -173,6 +174,30 @@ TEST_CASE("FfmpegCamera: Close releases the secondary input") {
 
   // Destroying a camera with an open secondary input must not free it twice.
   camera.reset();
+}
+
+TEST_CASE("FfmpegCamera: a secondary input without audio is not kept open") {
+  // Some cameras allow only two connections. The other one is for motion
+  // detection on the secondary stream.
+  const auto open_files = []() {
+    int count = 0;
+    for (int fd = 0; fd < 1024; fd++) {
+      if (fcntl(fd, F_GETFD) != -1)
+        count++;
+    }
+    return count;
+  };
+  SecondPathMonitor monitor(kVideoOnly);
+  auto camera = MakeCamera(&monitor, kVideoOnly);
+  const int before = open_files();
+
+  REQUIRE(camera->PrimeCapture() == 1);
+  CHECK(camera->getAudioStream() == nullptr);
+  CHECK(camera->getAudioStreamId() == -1);
+  CHECK(open_files() == before + 1);
+
+  camera->Close();
+  CHECK(open_files() == before);
 }
 
 TEST_CASE("FfmpegCamera: a failed secondary reopen leaves no audio stream behind") {

@@ -661,6 +661,14 @@ int FfmpegCamera::OpenFfmpeg() {
       mSecondFormatContext = mSecondInput->get_format_context();
       mAudioStreamId = mSecondInput->get_audio_stream_id();
       mAudioStream = mSecondInput->get_audio_stream();
+      if (!mAudioStream) {
+        // It was opened for its audio only. Some cameras allow few connections,
+        // and motion detection may need one for this same stream.
+        Debug(1, "Secondary stream has no audio either, closing it");
+        mSecondFormatContext = nullptr;
+        mAudioStreamId = -1;
+        mSecondInput.reset();
+      }
     } else {
       Warning("Failed to open secondary input");
       mSecondFormatContext = nullptr;
