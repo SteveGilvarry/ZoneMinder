@@ -49,9 +49,12 @@ sub HELP_MESSAGE {
   my ($fh, $pkg, $ver, $opts) = @_;
   print $fh "Usage: " . __FILE__ . " [-v] probe <soap versions> <network interface>\n";
   print $fh "       " . __FILE__ . " [-v] <command> <device URI> <soap version> <user> <password>\n";
+  print $fh "       " . __FILE__ . " streams <device URI>\n";
   print $fh  <<EOF
   Commands are:
     probe     - scan for devices on the local network and list them
+    streams   - list the streams of a camera that has not been added, as JSON.
+                Reads {"username":"","password":""} from standard input.
     profiles  - print the device's supported stream configurations
     metadata  - print some of the device's configuration settings
     move      - move the device (only ptz cameras)
@@ -83,6 +86,21 @@ if ( !defined $action ) {
 }
 
 @EXTRA_PERL_LIB@
+
+if ( $action eq 'streams' ) {
+  require JSON::MaybeXS;
+  require ZoneMinder::ONVIF::Streams;
+  my $login = eval { JSON::MaybeXS::decode_json(do { local $/; <STDIN> } // '') };
+  if ( ref($login) ne 'HASH' or !@ARGV ) {
+    # Not the JSON error, which quotes the input
+    print STDERR "streams needs a device URI, and a login as JSON on standard input\n";
+    exit(1);
+  }
+  my $found = ZoneMinder::ONVIF::Streams::list($ARGV[0], $$login{username}, $$login{password});
+  print JSON::MaybeXS::encode_json($found) . "\n";
+  exit(0);
+}
+
 require ZoneMinder::ONVIF;
 if ( defined $opt_v ) {
   $ZoneMinder::ONVIF::verbose = 1;
@@ -162,9 +180,13 @@ zmonvif-probe.pl - ZoneMinder ONVIF probing tool
 
  zmonvif-probe.pl [-v] probe <soap versions> <network interface>
  zmonvif-probe.pl [-v] <command> <device URI> <soap version> <user> <password>
+ zmonvif-probe.pl streams <device URI>
 
   Commands are:
     probe     - scan for devices on the local network and list them
+    streams   - list the streams of a camera that has not been added, as JSON.
+                Reads {"username":"","password":""} from standard input, so
+                the login does not show in the process list.
     profiles  - print the device's supported stream configurations
     metadata  - print some of the device's configuration settings
     move      - move the device (only ptz cameras)
