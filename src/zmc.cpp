@@ -31,6 +31,7 @@ zmc - The ZoneMinder Capture daemon
  zmc --file <file_path>
  zmc -m <monitor_id>
  zmc --monitor <monitor_id>
+ zmc --test
  zmc -h
  zmc --help
  zmc -v
@@ -46,6 +47,12 @@ possible, this should run at more or less constant speed.
  -d, --device <device_path>         - For local cameras, device to access. e.g /dev/video0 etc
  -f, --file <file_path>           - For local images, jpg file to access.
  -m, --monitor <monitor_id>     - ID of the monitor to analyse
+     --test                     - Open a camera's stream and report what it sends, without a
+                                  monitor or the database. The web interface uses this before
+                                  a camera is added. Reads JSON from standard input:
+                                  {"step":"open","urls":["rtsp://..."],"username":"","password":""}
+                                  Writes a line of JSON, then a JPEG. With "step":"hold" and one or
+                                  two URLs it keeps them open for 10 seconds and compares them.
  -h, --help                 - Display usage information
  -v, --version              - Print the installed version of ZoneMinder
 
@@ -55,6 +62,7 @@ possible, this should run at more or less constant speed.
 
 #include "zm.h"
 #include "zm_camera.h"
+#include "zm_camera_test.h"
 #include "zm_db.h"
 #include "zm_define.h"
 #include "zm_fifo.h"
@@ -83,6 +91,7 @@ static void Usage(int status = 1) {
 #endif
   fprintf(stderr, "  -f, --file <file_path>     : For local images, jpg file to access.\n");
   fprintf(stderr, "  -m, --monitor <monitor_id> : For sources associated with a single monitor\n");
+  fprintf(stderr, "      --test                 : Test a camera that has not been added, read as JSON from standard input\n");
   fprintf(stderr, "  -h, --help                 : This screen\n");
   fprintf(stderr, "  -v, --version              : Report the installed version of ZoneMinder\n");
   exit(status);
@@ -90,6 +99,8 @@ static void Usage(int status = 1) {
 
 // -r takes the protocol and -h is a flag
 static const char *const kZmcShortOptions = "d:r:H:P:p:f:m:hv";
+// --test has no short form, so its value is past any character
+static constexpr int kZmcOptTest = 256;
 
 // The -m argument: a positive integer. Returns -1 for anything else.
 static int ParseMonitorId(const char *arg) {
@@ -149,6 +160,7 @@ int main(int argc, char *argv[]) {
   const char *path = "";
   const char *file = "";
   int monitor_id = -1;
+  bool test = false;
 
   static struct option long_options[] = {
     {"device", 1, nullptr, 'd'},
@@ -158,6 +170,7 @@ int main(int argc, char *argv[]) {
     {"path", 1, nullptr, 'p'},
     {"file", 1, nullptr, 'f'},
     {"monitor", 1, nullptr, 'm'},
+    {"test", 0, nullptr, kZmcOptTest},
     {"help", 0, nullptr, 'h'},
     {"version", 0, nullptr, 'v'},
     {nullptr, 0, nullptr, 0}
@@ -197,6 +210,9 @@ int main(int argc, char *argv[]) {
         Usage();
       }
       break;
+    case kZmcOptTest:
+      test = true;
+      break;
     case 'h':
       Usage(0);
       break;
@@ -220,15 +236,22 @@ int main(int argc, char *argv[]) {
     Usage();
   }
 
-  int modes = ( (device[0]?1:0) + (host[0]?1:0) + (file[0]?1:0) + (monitor_id > 0 ? 1 : 0) );
+  int modes = ( (device[0]?1:0) + (host[0]?1:0) + (file[0]?1:0) + (monitor_id > 0 ? 1 : 0) + (test ? 1 : 0) );
   if ( modes > 1 ) {
-    fprintf(stderr, "Only one of device, host/port/path, file or monitor id allowed\n");
+    fprintf(stderr, "Only one of device, host/port/path, file, monitor id or test allowed\n");
     Usage();
   }
 
   if ( modes < 1 ) {
-    fprintf(stderr, "One of device, host/port/path, file or monitor id must be specified\n");
+    fprintf(stderr, "One of device, host/port/path, file, monitor id or test must be specified\n");
     Usage();
+  }
+
+  // Before the log, the configuration and the database are opened: the camera
+  // has no monitor yet
+  if (test) {
+    av_log_set_level(AV_LOG_QUIET);  // FFmpeg's messages quote URLs, login included
+    return CameraTestRun(std::cin, std::cout);
   }
 
   char log_id_string[32] = "";

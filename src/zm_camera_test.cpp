@@ -20,6 +20,7 @@
 #include "zm_ffmpeg_decoder.h"
 #include "zm_image.h"
 #include "zm_logger.h"
+#include "zm_utils.h"
 #include "url.hpp"
 
 extern "C" {
@@ -33,8 +34,11 @@ extern "C" {
 #include <atomic>
 #include <cmath>
 #include <functional>
+#include <istream>
 #include <mutex>
+#include <nlohmann/json.hpp>
 #include <optional>
+#include <ostream>
 #include <thread>
 #include <vector>
 
@@ -478,4 +482,50 @@ CameraTestHold CameraTestHoldOpen(const std::vector<CameraTestLink> &links, cons
     }
   }
   return result;
+}
+
+int CameraTestRun(std::istream &in, std::ostream &out) {
+  std::string step;
+  std::vector<CameraTestLink> links;
+  try {
+    const nlohmann::json request = nlohmann::json::parse(in);
+    step = request.at("step").get<std::string>();
+    const std::string username = request.value("username", "");
+    const std::string password = request.value("password", "");
+    for (const std::string &url : request.at("urls").get<std::vector<std::string>>())
+      links.push_back({url, username, password});
+  } catch (const nlohmann::json::exception &) {
+    // what() can quote the input, and with it the login
+    return 1;
+  }
+  const size_t most = step == "open" ? 1 : step == "hold" ? 2 : 0;
+  if (links.empty() or links.size() > most)
+    return 1;
+
+  // FFmpeg opens files and much else, so the scheme is checked here as well as
+  // by the caller
+  for (const CameraTestLink &link : links) {
+    const std::string scheme = StringToLower(link.url.substr(0, link.url.find("://")));
+    if (scheme != "rtsp" and scheme != "rtsps" and scheme != "http" and scheme != "https") {
+      out << nlohmann::json{{"reason", "address"}} << "\n";
+      return 0;
+    }
+  }
+
+  if (step == "open") {
+    const CameraTestStream stream = CameraTestOpen(links[0], CameraTestLimits());
+    out << nlohmann::json{{"reason", stream.reason}, {"width", stream.width}, {"height", stream.height},
+                          {"bits", stream.bits}, {"fps", stream.fps}, {"codec", stream.codec},
+                          {"audio", stream.audio}, {"jpeg_bytes", stream.jpeg.size()}}
+        << "\n" << stream.jpeg;
+  } else {
+    const CameraTestHold held = CameraTestHoldOpen(links, CameraTestLimits());
+    const char *view = held.view == CameraTestView::Same ? "same"
+                       : held.view == CameraTestView::Different ? "different" : "unclear";
+    out << nlohmann::json{{"reason", held.reason}, {"failed", held.failed}, {"view", view},
+                          {"key_frame_gap", held.key_frame_gap}}
+        << "\n";
+  }
+  out.flush();
+  return 0;
 }

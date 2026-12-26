@@ -21,6 +21,7 @@
 #include "zm_ffmpeg.h"
 
 #include <chrono>
+#include <iosfwd>
 #include <string>
 #include <vector>
 
@@ -81,5 +82,12 @@ struct CameraTestHold {
 
 // Opens all the links at once, as capture will, and keeps them open
 CameraTestHold CameraTestHoldOpen(const std::vector<CameraTestLink> &links, const CameraTestLimits &limits);
+
+// What "zmc --test" does. Reads one JSON object from in:
+//   {"step": "open" or "hold", "urls": [...], "username": "", "password": ""}
+// open takes one URL and hold takes one or two. Writes the result to out as
+// one line of JSON, and after it, for open, jpeg_bytes bytes of JPEG.
+// Returns the exit status: 0, or 1 with nothing written if it cannot read in.
+int CameraTestRun(std::istream &in, std::ostream &out);
 
 #endif  // ZM_CAMERA_TEST_H

@@ -31,6 +31,8 @@ extern "C" {
 #include <functional>
 #include <iterator>
 #include <mutex>
+#include <nlohmann/json.hpp>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -341,5 +343,84 @@ TEST_CASE("CameraTestHoldOpen names the stream that failed", "[camera_test]") {
     CameraTestHold held = CameraTestHoldOpen({Raw(camera), {full.Url("http"), "", ""}}, limits);
     CHECK(held.reason == "camera_error");
     CHECK(held.failed == 1);
+  }
+}
+
+namespace {
+
+struct Ran {
+  int status;
+  nlohmann::json reply;
+  std::string rest;  // what follows the first line
+  std::string all;
+};
+
+Ran Run(const std::string &input) {
+  std::istringstream in(input);
+  std::ostringstream out;
+  Ran ran = {};
+  ran.status = CameraTestRun(in, out);
+  ran.all = out.str();
+  const size_t line = ran.all.find('\n');
+  if (line != std::string::npos) {
+    ran.reply = nlohmann::json::parse(ran.all.substr(0, line));
+    ran.rest = ran.all.substr(line + 1);
+  }
+  return ran;
+}
+
+std::string Ask(const std::string &step, const std::vector<std::string> &urls) {
+  return nlohmann::json{{"step", step}, {"urls", urls}, {"username", "admin"}, {"password", "p@ss\"w0rd"}}.dump();
+}
+
+}  // namespace
+
+TEST_CASE("CameraTestRun opens a stream and sends its picture", "[camera_test]") {
+  ScriptedServer camera([](const std::string &) { return Mp4Reply(); });
+  const Ran ran = Run(Ask("open", {camera.Url("http")}));
+  CHECK(ran.status == 0);
+  CHECK(ran.reply["reason"] == "");
+  CHECK(ran.reply["width"] == 160);
+  CHECK(ran.reply["height"] == 120);
+  CHECK(ran.reply["bits"] == 8);
+  CHECK(ran.reply["codec"] == "h264");
+  CHECK(ran.reply["audio"] == "aac");
+  CHECK_THAT(ran.reply["fps"].get<double>(), WithinAbs(9.8, 0.5));
+  CHECK(ran.rest.substr(0, 2) == "\xFF\xD8");
+  CHECK(ran.reply["jpeg_bytes"] == ran.rest.size());
+}
+
+TEST_CASE("CameraTestRun reports a hold", "[camera_test]") {
+  ScriptedServer camera([](const std::string &request) { return Rtsp(request, "404 Not Found"); });
+  const Ran ran = Run(Ask("hold", {camera.Url("rtsp"), camera.Url("rtsp")}));
+  CHECK(ran.status == 0);
+  CHECK(ran.reply["reason"] == "not_found");
+  CHECK(ran.reply["failed"].is_number_integer());
+  CHECK(ran.reply["view"] == "unclear");
+  CHECK(ran.reply["key_frame_gap"] == 0);
+  CHECK(ran.rest == "");
+}
+
+TEST_CASE("CameraTestRun opens camera addresses only", "[camera_test]") {
+  for (const char *url : {"file:///etc/passwd", "/etc/passwd", "tcp://127.0.0.1:1", "concat:/etc/passwd", "RTSPX://a", ""}) {
+    INFO(url);
+    const Ran ran = Run(Ask("open", {url}));
+    CHECK(ran.status == 0);
+    CHECK(ran.reply["reason"] == "address");
+  }
+  CHECK(Run(Ask("hold", {"rtsp://127.0.0.1:1/a", "file:///etc/passwd"})).reply["reason"] == "address");
+}
+
+TEST_CASE("CameraTestRun refuses input it cannot read", "[camera_test]") {
+  for (const std::string &input : {std::string(), std::string("not json"), std::string("[]"), std::string("{}"),
+                                   std::string(R"({"step":"open","urls":"rtsp://a"})"),
+                                   std::string(R"({"step":"open","urls":[1]})"),
+                                   std::string(R"({"step":"open","urls":["rtsp://a"],"password":5})"),
+                                   Ask("open", {}), Ask("open", {"rtsp://a", "rtsp://b"}), Ask("hold", {}),
+                                   Ask("hold", {"rtsp://a", "rtsp://b", "rtsp://c"}), Ask("other", {"rtsp://a"})}) {
+    INFO(input);
+    const Ran ran = Run(input);
+    CHECK(ran.status == 1);
+    CHECK(ran.all == "");
   }
 }
